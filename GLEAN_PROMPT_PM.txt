@@ -76,8 +76,13 @@ Active projects of a PM = that PM's projects that count AND whose due_on is empt
 For each PM in the PMS, one at a time, use the Asana "Get Tasks" action with assignee = the PM's Asana user gid,
 workspace = 41261904390129, completed_since = now (this returns INCOMPLETE tasks only), limit = 100 and opt_fields =
 name,due_on,start_on,completed,memberships.project.gid,memberships.section.name,custom_fields.gid,custom_fields.number_value
-Keep calling with the offset token until no token comes back. A task is a PM TIME-TRACKING TASK of this PM when ALL
-of these are true:
+Keep calling with the offset token until no token comes back. Read EVERY page for each PM, and straight after each page
+write one progress line: PMPAGE <PM name> | page <n> | <tasks on this page> | token <YES or NO>. A page that comes back
+with an offset token ALWAYS means there is another page: read it. A page of exactly 100 tasks also means there is another
+page: if no token came with it, say so in the report. You are finished with a PM ONLY when a page comes back with fewer
+than 100 tasks and no token. (On 29 Nov a scheduled run wrote 22 PM task rows where there should have been 31, and said
+nothing was wrong; a manual run straight after found all 31 over 7 pages.) A task is a PM TIME-TRACKING TASK of this PM
+when ALL of these are true:
 - it is not completed;
 - one of its memberships is in one of THIS PM's active projects, and the section name of that membership contains
   "pm time tracking" (any case);
@@ -87,6 +92,15 @@ of these are true:
 IMMEDIATELY after each PM, write one note line per task: PMTASK <PM name> | <project gid> | <task name> |
 <start_on or -> | <due_on> | <est_hours>. If the task is in more than one of the PM's active projects, use the first
 one that matches. Use only the note lines afterwards.
+SHORTFALL CHECK (after the last PM and before phase 4). Read the range A1:F300 of Glean_PM_Tasks once: it is one of your
+own tabs and still holds the previous run's rows. For each PM, count that PM's rows whose due_date is today or later
+(OLDCOUNT), then write one line per PM: PMCOUNT <PM name> | PMTASK lines now <n> | rows in the sheet due today or later
+<OLDCOUNT>. A PM with FEWER PMTASK lines than OLDCOUNT may have been read short. For that PM only, read the task list again
+from the first page, every page (the same rules as above), and add any PMTASK line you had missed (never add one twice).
+If the PM is still short after the second read, accept it (a task may really have been completed or moved) and write
+"SHORT <PM name>: sheet <OLDCOUNT>, now <n>" in the report. Never stop the run for this and never change the sheet in this
+step: it only decides whether you read a PM's list a second time. These per-PM counts are for this step only: they are not
+the rows-now numbers of phase 0 and must not be used in the safety check of phase 4.
 
 PHASE 4 - WRITE (do this as soon as phase 3 is done)
 Exact columns. Leave a cell blank rather than writing "null". A dash (-) in a note line only means "no value": that
@@ -182,6 +196,8 @@ PMs from Glean_PM_Worklist: pm_count (E2), PMs found (names), list_status (E10);
 per PM).
 Calls made: project counts / PM task pages. Note lines written: PROJ lines (must equal the projects that count) and
 PMTASK lines. Answers repeated because they were for the wrong project: N.
+PM task pages read for each PM (from your PMPAGE lines); PMTASK lines for each PM; every PM that needed a second read
+(counts before and after) and every SHORT line, or "none".
 Scope creep: team users read (of how many); candidates found; dropped by check 1 / 2 / 3; rows written.
 Every CAND line, copied as written, each followed by KEPT or DROPPED BY CHECK n (normally 0 to 3 lines).
 Rows written to each of the three tabs, and for each tab whether the read-back passed (first row, last row, count).
