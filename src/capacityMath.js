@@ -106,5 +106,19 @@
   const round1 = (x) => Math.round(x * 10) / 10;
   const round2 = (x) => Math.round(x * 100) / 100;
 
-  return { dayNumber, dateString, weekdayIndex, isWorkingDay, addDays, addOneMonth, workingDaysBetween, hoursOnDate, sumHoursOverRange, windows, round1, round2 };
+  // The PM team card and the capacity tab describe the same person, so they must show the same hours. A PM's own totals (from
+  // buildPMData and the PM_Tasks tab) cover only their "PM Time Tracking" tasks in their own projects, which is a subset of
+  // everything they are booked on, and the capacity tab counts all of it. So the card takes today / week / month from the capacity
+  // tab (30 Nov 2026: Becky Sharp showed 5.5h on the capacity tab and 4.5h on her PM card). A PM who is not on the capacity tab
+  // keeps their own totals. Returns new objects; the projects and tasks on each card are left as they are.
+  function alignPmCapacity(members, pmData) {
+    const byName = {};
+    (members || []).forEach((m) => { byName[m.name] = m; });
+    return (pmData || []).map((p) => {
+      const m = byName[p.name];
+      return m ? Object.assign({}, p, { today: m.today, week: m.week, month: m.month }) : p;
+    });
+  }
+
+  return { dayNumber, dateString, weekdayIndex, isWorkingDay, addDays, addOneMonth, workingDaysBetween, hoursOnDate, sumHoursOverRange, windows, round1, round2, alignPmCapacity };
 }));

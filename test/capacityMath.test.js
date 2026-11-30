@@ -102,3 +102,17 @@ test('the answer does not depend on the machine time zone', () => {
     .map((tz) => execFileSync(process.execPath, ['-e', script], { env: { ...process.env, TZ: tz } }).toString().trim());
   for (const r of results) assert.equal(r, results[0]);
 });
+
+test('alignPmCapacity: a PM card takes the person\'s hours from the capacity tab and leaves everything else alone (30 Nov 2026)', () => {
+  const members = [{ name: 'Becky Sharp', today: 5.5, week: 20.7, month: 42.1 }, { name: 'Away Person', today: 0, week: 0, month: 0 }];
+  const pm = [
+    { name: 'Becky Sharp', gid: '1', projects: ['p'], tasks: [{ th: 1.9 }], today: 4.5, week: 19.8, month: 41.2 },
+    { name: 'Away Person', gid: '2', projects: [], tasks: [], today: 3, week: 3, month: 3 },
+    { name: 'Not on the capacity tab', gid: '3', projects: [], tasks: [], today: 2, week: 6, month: 9 },
+  ];
+  const out = cm.alignPmCapacity(members, pm);
+  assert.deepEqual(out.map((p) => [p.name, p.today, p.week, p.month]), [['Becky Sharp', 5.5, 20.7, 42.1], ['Away Person', 0, 0, 0], ['Not on the capacity tab', 2, 6, 9]]);
+  assert.deepEqual(out[0].projects, ['p'], 'projects and tasks are untouched');
+  assert.equal(pm[0].today, 4.5, 'the input is not changed');
+  assert.deepEqual(cm.alignPmCapacity(undefined, undefined), []);
+});

@@ -219,7 +219,7 @@
     // PM_DATA
     const projBy = groupBy(tabs.PM_Projects || [], 'pm_name');
     const pmTasksBy = groupBy(tabs.PM_Tasks || [], 'project_gid');
-    const PM_DATA = roster.filter((p) => p.isPm).map((p) => {
+    const PM_DATA = CM.alignPmCapacity(MEMBERS, roster.filter((p) => p.isPm).map((p) => {
       const projects = (projBy.get(p.name) || []).map((r) => ({
         gid: str(r.project_gid), name: str(r.project), url: str(r.url), start: nul(r.start_date), due: nul(r.due_date),
         completedTasks: num(r.completed_tasks), totalTasks: num(r.total_tasks), pct: num(r.pct_complete), projectType: str(r.project_type),
@@ -238,7 +238,7 @@
       const tasks = projects.flatMap((pr) => pr.pmTasks.map((t) => ({ th: t.th, wh: t.wh, mh: t.mh })));
       const total = (k) => CM.round1(tasks.reduce((s, t) => s + t[k], 0));
       return { name: p.name, gid: p.gid || (projBy.get(p.name) && str(projBy.get(p.name)[0].pm_gid)) || null, projects, tasks, today: total('th'), week: total('wh'), month: total('mh') };
-    });
+    }));
 
     const SCOPE_CREEP_DATA = (tabs.Scope_Creep || []).map((s) => ({
       name: str(s.name), url: str(s.url), status: str(s.status), estHours: num(s.est_hours), assignee: str(s.assignee), completed: bool(s.completed),

@@ -10,8 +10,9 @@
 //               without being delivered. It is left out of every number (and said so in the notes).
 //   Quarters  : FY27 Q2 (1 Jul to 30 Sep 2026) and FY27 Q3 (1 Oct to 31 Dec 2026) only. "Overall" is the two together.
 //   Which     : Project type Micro (BAU), Roadmap or XCF initiative. Projects with no Project type are not counted.
-//   Assets    : the number in Asset count (XCF) on the project. A delivered project with no count adds no assets; it is
-//               still counted as a delivered project and listed, so the gap is visible and can be chased.
+//   Assets    : the number in Asset count (XCF) on the project. A delivered project with a BLANK count adds no assets; it is
+//               still counted as a delivered project and listed, so the gap is visible and can be chased. A count of 0 is a
+//               count (the project made no assets): it adds nothing and is not listed as missing (30 Nov 2026).
 //   Region    : Micro (BAU) and XCF initiative use Regions (XCF); Roadmap uses Applicable Regions. When that field is empty the
 //               other one is used (24 Nov: a Micro project with Applicable Regions filled in was left under No region).
 //               Grouped as US, UK, AU, NZ, IM (every other named region), Global (a Global tag) and No region. (AU and NZ were one
@@ -103,7 +104,10 @@
   }
 
   const assetsOf = (row) => (typeof row.assets === 'number' && isFinite(row.assets) && row.assets > 0 ? row.assets : 0);
-  const hasCount = (row) => assetsOf(row) > 0;
+  // A count was entered. 0 is a count: it means the project made no assets, so it is NOT missing (changed 30 Nov 2026; before
+  // that a 0 was listed under Missing asset counts). Only a blank (or something that is not a number) is a gap to chase.
+  const hasCount = (row) => typeof row.assets === 'number' && isFinite(row.assets) && row.assets >= 0;
+  const hasAssets = (row) => assetsOf(row) > 0;
 
   // ---- the hand-kept adjustments --------------------------------------------------------------------------------------
   const ACTIONS = ['exclude', 'ignore_missing', 'ignore_region', 'set_count'];
@@ -198,7 +202,7 @@
     const v = summary.views[viewKey];
     if (!v) return [];
     return summary.rows
-      .filter((r) => r.date >= v.from && r.date <= v.to && hasCount(r))
+      .filter((r) => r.date >= v.from && r.date <= v.to && hasAssets(r))
       .sort((a, b) => assetsOf(b) - assetsOf(a) || (a.date < b.date ? 1 : -1))
       .slice(0, n || 5)
       .map((r) => ({ gid: r.gid, name: r.name, type: r.type, date: r.date, assets: assetsOf(r), groups: groupsOf(r) }));

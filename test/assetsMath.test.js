@@ -36,8 +36,21 @@ test('assets are the Asset count; a completed project with no count adds nothing
   const v = view([row({ assets: 5 }), row({ assets: null }), row({ assets: 0 }), row({ assets: undefined }), row({ assets: 'x' })]);
   assert.equal(v.assets, 5);
   assert.equal(v.projects, 5);
-  assert.equal(v.withCount, 1);
-  assert.equal(v.noCount, 4);
+  assert.equal(v.withCount, 2, 'a count of 0 is a count: the project made no assets');
+  assert.equal(v.noCount, 3, 'only a blank (or a non-number) is missing');
+});
+
+test('a count of 0 is not listed as missing, adds no assets and is not a biggest delivery (30 Nov 2026)', () => {
+  const s = A.summarise([
+    row({ gid: 'z', name: 'Zero count', assets: 0, completedAt: '2026-10-07T03:00:00Z' }),
+    row({ gid: 'b', name: 'Blank count', assets: null, completedAt: '2026-10-08T03:00:00Z' }),
+    row({ gid: 'n', name: 'Counted', assets: 3, completedAt: '2026-10-09T03:00:00Z' }),
+  ]);
+  assert.deepEqual(A.withoutCount(s, 'overall').map((r) => r.name), ['Blank count']);
+  assert.equal(s.views.overall.noCount, 1);
+  assert.equal(s.views.overall.projects, 3, 'the zero-count project is still a completed project');
+  assert.equal(s.views.overall.assets, 3);
+  assert.deepEqual(A.biggest(s, 'overall', 5).map((r) => r.name), ['Counted']);
 });
 
 test('the region comes from Regions (XCF) for Micro, Applicable Regions for Roadmap, and from the other field when that is empty', () => {
@@ -244,12 +257,12 @@ test('withoutCount lists the completed projects that have no asset count, newest
   const s = A.summarise([
     row({ gid: 'a', name: 'Counted', assets: 5, completedAt: '2026-10-07T03:00:00Z' }),
     row({ gid: 'b', name: 'No count Q3', assets: null, regMicro: ['US', 'SG'], completedAt: '2026-10-09T03:00:00Z', owner: 'Quincey' }),
-    row({ gid: 'c', name: 'Zero is no count', assets: 0, completedAt: '2026-08-09T03:00:00Z' }),
+    row({ gid: 'c', name: 'Zero is a count, not a gap', assets: 0, completedAt: '2026-08-09T03:00:00Z' }),
     row({ gid: 'd', name: 'No count Q2', assets: undefined, completedAt: '2026-07-20T03:00:00Z' }),
     row({ gid: 'e', name: 'Untyped', type: '', assets: null, completedAt: '2026-10-09T03:00:00Z' }),
   ]);
   const all = A.withoutCount(s, 'overall');
-  assert.deepEqual(all.map((r) => [r.name, r.quarter]), [['No count Q3', 'FY27 Q3'], ['Zero is no count', 'FY27 Q2'], ['No count Q2', 'FY27 Q2']]);
+  assert.deepEqual(all.map((r) => [r.name, r.quarter]), [['No count Q3', 'FY27 Q3'], ['No count Q2', 'FY27 Q2']]);
   assert.deepEqual(all[0].groups, ['US', 'IM']);
   assert.equal(all[0].owner, 'Quincey');
   assert.deepEqual(A.withoutCount(s, 'FY27 Q3').map((r) => r.name), ['No count Q3']);

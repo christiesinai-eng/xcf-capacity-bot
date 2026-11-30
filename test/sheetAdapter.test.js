@@ -120,19 +120,22 @@ test('People controls who is on the capacity tab; a joiner with tasks still show
   assert.deepEqual(d.MEMBERS.map((m) => [m.name, m.pod]), [['Ada', 'Design'], ['New Joiner', 'Unknown']]);
 });
 
-test('PM totals come from their own time bookings', () => {
+test('a PM card shows the same hours as the capacity tab; the time bookings stay on the projects', () => {
   const d = datasets({
     People: [PEOPLE, ['Pat', 'Campaign Ops', 'Y', 'Y', 'N', 'N', '999', '']],
+    Tasks: [TASKS, ['Pat', 'Campaign Ops', 'Real work', 'P', '', '2026-10-29', 3, false]],
     PM_Projects: [['pm_name', 'pm_gid', 'project_gid', 'project', 'url', 'start_date', 'due_date', 'completed_tasks', 'total_tasks', 'pct_complete', 'project_type'],
       ['Pat', '999', '10', 'XCFP-1 | Launch', 'https://app.asana.com/p/10', '', '2026-12-04', 3, 12, 25, 'Roadmap']],
     PM_Tasks: [['pm_name', 'project_gid', 'task', 'start_date', 'due_date', 'est_hours'], ['Pat', '10', '1. Project Management', '2026-10-26', '2026-10-30', 10]],
   });
   const pat = d.PM_DATA[0];
+  const member = d.MEMBERS.find((m) => m.name === 'Pat');
   assert.equal(pat.gid, '999');
-  assert.equal(pat.projects[0].pmTasks[0].th, 2);
+  assert.equal(pat.projects[0].pmTasks[0].th, 2, 'the time booking on the project is unchanged');
   assert.equal(pat.projects[0].pmTasks[0].wh, 4);
   assert.deepEqual(pat.tasks, [{ th: 2, wh: 4, mh: 4 }]);
-  assert.deepEqual([pat.today, pat.week, pat.month], [2, 4, 4]);
+  assert.deepEqual([member.today, member.week, member.month], [3, 3, 3]);
+  assert.deepEqual([pat.today, pat.week, pat.month], [member.today, member.week, member.month], 'the card and the capacity tab are the same numbers');
   assert.equal(pat.projects[0].start, null);
 });
 

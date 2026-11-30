@@ -8,6 +8,7 @@ const { buildRequestsData } = require('./requestTiming');
 const { buildRegionalData } = require('./regionalRequests');
 const { buildAssetsData } = require('./assetsProjects');
 const { buildPlatformData } = require('./platformSpend');
+const { alignPmCapacity } = require('./capacityMath');
 
 async function runReport() {
   console.log(`[${new Date().toISOString()}] Running XCF capacity report...`);
@@ -46,7 +47,8 @@ async function runReport() {
     console.warn('[Platform] builder failed, tab will be empty:', err.message);
   }
 
-  const report = { ...capacityData, pmData, scopeCreepData, oooData, pmUpdatesData, roadmapData, bauData, requestsData, regionalData, assetsData, platformData };
+  // The PM team card shows the same hours as the capacity tab for the same person (see alignPmCapacity)
+  const report = { ...capacityData, pmData: alignPmCapacity(capacityData.members, pmData), scopeCreepData, oooData, pmUpdatesData, roadmapData, bauData, requestsData, regionalData, assetsData, platformData };
   saveReport(report);
   // The same datasets, kept so the Google Sheet sync can run without asking Asana again.
   console.log(`Data saved: ${saveData({ ...report, failures })}`);
