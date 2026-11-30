@@ -52,8 +52,10 @@ A member whose tasks cannot be read: retry once, then stop the run (do not carry
 
 PHASE 2 - RULES THAT NEED NO LOOKUPS
 Apply these in order to every task:
-1. Skip it if its name contains "placeholder" (any case) UNLESS the name also contains a request or project code
-   such as XCF-12345, XCFP-123 or XCFT-123.
+1. Skip it ONLY if its name contains the words "placeholder studio hours" (any case; extra spaces or punctuation
+   between the words do not matter, so "Placeholder studio hours" and "[Placeholder] Studio Hours" are both skipped).
+   Every other task whose name contains "placeholder" is KEPT, for example "[Placeholder] Copy Feedback",
+   "[Placeholder] Design Feedback" or "[Placeholder] AIM - XCF-17305": they are booked against XCF projects.
 2. Project names = every project the task belongs to. A name qualifies if it starts with X, 8 or 9 (any case) and
    does not start with any of: "XCF: Leave calendar (NOW USE THE NEW WAY)!",
    "XCF: AI Usage (Roadmap Projects & Micro/BAU tasks",

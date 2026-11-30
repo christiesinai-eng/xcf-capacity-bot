@@ -151,12 +151,14 @@ was pinned to a literal date string, which quietly made the Project Forecaster's
 "In Market" counter read 0 once that date passed. Use
 `(()=>{const d=new Date();d.setHours(0,0,0,0);return d;})()`.
 
-**Generic placeholder tasks inflate capacity; named ones are real.** `buildMemberData()`
-skips tasks with "placeholder" in the name — *unless* the name also contains a request code
-(`XCF-####`). "Placeholder studio hours" is unbooked time and, counted, adds 30h a week to
-the person; removing the filter makes the studio look overbooked. But
-"[Placeholder] AIM - XCF-17305 | ..." is a tentative booking against a real request, and
-Asana's own workload counts it, so the report does too (changed 29 Oct 2026 after Nicole Wu
+**Only "Placeholder studio hours" is skipped; every other placeholder counts.** `buildMemberData()`
+skips tasks named "Placeholder studio hours" (the Glean Tasks prompt does the same). That is unbooked
+time and, counted, adds 30h a week to the person; removing the filter makes the studio look overbooked.
+Any other placeholder ("[Placeholder] Copy Feedback", "[Placeholder] AIM - XCF-17305 | ...") is booked
+against an XCF project, and Asana's own workload counts it, so the report does too. Rule history: it
+first skipped every placeholder without a request code (changed 30 Nov 2026, after Carly Brand and
+Hannah Boekhorst showed 1.6h and 2.3h against Asana's 4.6h and 7.7h, because their unnamed
+"[Placeholder] Copy/Design Feedback" tasks were being dropped). Earlier: 29 Oct 2026 Nicole Wu
 showed 3.4h against Asana's 6.1h).
 
 **Don't delete `slack-pm-updates-cache.json`.** It holds the hand-written

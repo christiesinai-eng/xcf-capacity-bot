@@ -264,11 +264,12 @@ async function buildMemberData() {
       // Skip completed tasks (belt-and-suspenders on top of completed_since:now)
       if (t.completed === true) continue;
 
-      // Skip generic placeholder tasks ("Placeholder studio hours") — they represent
-      // unbooked time, not actual work, and counting them inflated people by 30h a week.
-      // A placeholder that NAMES a request (e.g. "[Placeholder] AIM - XCF-17305 | ...") is a
-      // tentative booking against real work, and Asana's own workload counts it, so it stays in.
-      if (/placeholder/i.test(t.name) && !/XCF[PT]?-\d+/i.test(t.name)) continue;
+      // Skip only "Placeholder studio hours" — unbooked time, not actual work, and counting it
+      // inflated people by 30h a week. Every other placeholder ("[Placeholder] Copy Feedback",
+      // "[Placeholder] AIM - XCF-17305 | ...") is booked against an XCF project, and Asana's own
+      // workload counts it, so it stays in. (Changed 30 Nov 2026 after Carly Brand and Hannah
+      // Boekhorst showed 1.6h and 2.3h against Asana's 4.6h and 7.7h.)
+      if (/placeholder\W*studio\W*hours/i.test(t.name)) continue;
 
       const estMinutes = getCustomFieldNumber(t, estGid);
       const estimatedHours = estMinutes ? estMinutes / 60 : null;
