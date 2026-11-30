@@ -44,7 +44,7 @@ the project, about 1,500 of them over a few dozen pages: that is expected. Do no
 A page that comes back with an offset token ALWAYS means there is another page: read it. Never stop reading while a
 token is still coming back. EXPECTED divided by 40, rounded up, is how many pages there should be (about 37).
 Count every task you read (READ). For each page, IMMEDIATELY write one progress line:
-PAGE <page number> ¦ <tasks on this page> ¦ READ so far <running total> ¦ token <YES or NO>
+PAGE <page number> ¦ <tasks on this page> ¦ READ so far <running total> ¦ token <YES or NO> ¦ NEW <tasks on this page created on or after 2026-07-01> ¦ NEWSTATUS <how many of those NEW tasks have a value in field 1211986892220398 (Status (XCF))>
 and then one note line for every task on it whose created_at is on or after 2026-07-01 (older tasks get no note line):
 REQ ¦ <gid> ¦ <name> ¦ <created_on> ¦ <status> ¦ <project type> ¦ <regions roadmap> ¦ <regions micro> ¦ <business group> ¦ <cost centre>
 (the separator is the character ¦ with a space each side; leave a field empty when it has no value.)
@@ -61,7 +61,13 @@ Match each custom field by its GID, never by its name:
 - created_on = the first 10 characters of created_at (YYYY-MM-DD).
 When the last page is done: READ must equal EXPECTED. If it does not, read again the pages you may have missed; if it
 still does not match, stop (STATUS = FAILED, phase 1, and say READ and EXPECTED). Check no gid has two REQ lines.
-Then write down "READ <n> = EXPECTED <n>" and the number of REQ lines.
+FIELD CHECK (this stops a run that read the tasks but not their custom fields): every request in this project has a
+Status (XCF), so on a good run almost every REQ line has a status. Add up NEW and NEWSTATUS over all pages. If NEWSTATUS is
+less than 90% of NEW, the custom fields did not come back (a run once wrote 575 rows where only the first 40 had any):
+read the pages whose NEWSTATUS is low again, and if the total is still under 90%, stop with STATUS = FAILED (phase 1, custom
+fields not returned), write NOTHING to any tab, and say NEW and NEWSTATUS. A REQ line must never have its status left empty
+because the field was not returned.
+Then write down "READ <n> = EXPECTED <n>", the number of REQ lines, and "NEW <n> NEWSTATUS <n>".
 
 PHASE 1B - READ THE PROJECTS PORTFOLIO, ONE PAGE AT A TIME
 Use the Asana "Get Items for Portfolio" action with portfolio_gid = 1217210785824637, limit = 100 and opt_fields =
@@ -92,6 +98,10 @@ PRJ ¦ <gid> ¦ <name> ¦ <project type> ¦ <completed_at> ¦ <asset count> ¦ <
   leave it empty when the project has no status update.
 - owner = owner.name, or empty when it has no owner.
 (the separator is the character ¦ with a space each side.)
+After the PRJ lines of each page, write one check line: PCHECK <page number> ¦ ELIGIBLE <items on this page that are
+completed, in the date range and have a project type> ¦ PRJ <PRJ lines you wrote for this page>. The two numbers must be
+equal. If they are not, you left items out: go back through that page now and write the missing PRJ lines before the next
+page (a run once wrote 18 lines where 173 were expected, because most completed items on each page were skipped).
 When the last page is done, check no gid has two PRJ lines. Also count how many of the items you read had a
 current_status_update with a status_type at all (SU). The dashboard sets aside projects whose last update is "dropped", so if
 SU is 0 the action did not return it: say "STATUS UPDATES NOT RETURNED" in the report (still write the tab).
@@ -151,7 +161,9 @@ write "not reached" for anything you did not get to. A short report that leaves 
 STATUS: COMPLETE or FAILED (phase, reason)
 Date used (Auckland), and now.
 Requests: tasks read (READ) and EXPECTED; pages read (and how many tasks on each page); REQ note lines written.
+Field check: the total NEW and the total NEWSTATUS (NEWSTATUS should be about the same as NEW).
 Projects: items read (PREAD); pages read (and how many items on each page); PRJ note lines written; SU (items with a status update).
+Page checks: how many pages had ELIGIBLE and PRJ equal in the PCHECK lines, and any page where they were not (and what you did).
 Rows written to Glean_Regional_Raw, and whether the read-back passed (first row, last row, count).
 Column check: the exact text of C2 and D2 of Glean_Assets_Raw (C2 should be a project type, D2 a timestamp).
 Rows written to Glean_Assets_Raw, and whether the read-back passed (first row, last row, count); how many of those rows have
