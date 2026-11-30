@@ -39,7 +39,10 @@ Use the Asana "Get Items for Portfolio" action with portfolio_gid = 121721078582
 name,gid,completed,archived,owner.gid,owner.name,start_on,due_on,permalink_url,custom_fields.gid,custom_fields.enum_value.name
 Keep calling with the offset token from the previous page until no token comes back. You are finished ONLY when a page
 comes back with fewer than 100 items and no token. A page with exactly 100 items means there is another page: if no
-token came with it, stop with STATUS = FAILED (phase 1) and say so, rather than carry on with a short list. (The
+token came with it, call the same action ONCE more with exactly the same inputs (the same offset as that call, or none for
+the first page), because the token is sometimes left out of a reply by accident (it was, once, on the first page of a manual run).
+Only if that second reply is again exactly 100 items with no token, stop with STATUS = FAILED (phase 1) and say so, rather
+than carry on with a short list. Say in the report when you had to ask a second time. (The
 portfolio holds several hundred items over five or so pages; a run that stopped after three once counted only 86 of
 the 160 projects.) Write down how many items each page held.
 Work ONE PAGE AT A TIME. Straight after reading a page, go through its items one by one, decide for each whether it
