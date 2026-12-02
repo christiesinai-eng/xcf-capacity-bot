@@ -108,12 +108,25 @@ write down "READ <n> = EXPECTED <n>", the OLD, SKIPPED and REQ counts, and the o
 the REQ and PRJ lines.
 
 PHASE 3 - WHEN EACH PROJECT'S WORK STARTED
-First, if you find more than 60 projects TO DO below, go back and check the DATE CHECK of phase 2: far too many projects
+First, if you find more than 40 projects TO DO below, go back and check the DATE CHECK of phase 2: far too many projects
 almost always means REQ lines were written for tasks created before 2026-07-01. Fix those first.
 List the distinct project gids on the REQ lines, in the order they first appear. A project that has a row in
-Glean_Request_Timing_Cache needs nothing from you: the sheet looks its dates up itself. Every other project is TO DO. A
-project with no start date yet is never saved in the cache, so it is looked up again on every run; that is intended.
-Look up at most 60 TO DO projects in one run, ONE PROJECT AT A TIME, never several at once:
+Glean_Request_Timing_Cache needs nothing from you: the sheet looks its dates up itself. Every other project is a
+CANDIDATE. A project with no start date yet is never saved in the cache, so it is looked at again on later runs; that is
+intended. To keep the number of Asana calls inside the run's budget (on 2 Dec a run ran out of calls with 55 projects to
+look up), not every candidate is looked up on every run. Use the project status on the PRJ line for the project's gid:
+- Status New Request, Additional Information Needed, Backlog, On Hold or Cancelled (a project that has not started or
+  has stopped): look it up only on its own weekday. Number these candidates 1, 2, 3 and so on in the order they first
+  appear. Look up the ones whose number leaves this remainder when divided by 5: Monday remainder 1, Tuesday remainder 2,
+  Wednesday remainder 3, Thursday remainder 4, Friday remainder 0 (5, 10, 15 and so on); on Saturday and Sunday look up
+  none of them. Use today's weekday in Pacific/Auckland. The others are SKIPPED today: no lookup, no TIME line, nothing
+  saved, and a skip is never a failure.
+- Any other status (In Progress, SR - Stakeholder Review, Complete, a status you do not recognise, or no status): look it
+  up on every run.
+TO DO = the candidates you look up today. Write down how many candidates you skipped today. (Every project that gained a
+start date from 9 Nov to 2 Dec had already moved to In Progress or Stakeholder Review, so a project that has started is
+picked up on the next run; the weekday check only catches one that was started and then stopped.)
+Look up at most 40 TO DO projects in one run, ONE PROJECT AT A TIME, never several at once:
  1. With the Asana "Get Task Stories" action (task id = the project's gid, limit = 100, sort_ascending = true,
     opt_fields = created_at,resource_subtype,custom_field.gid,new_enum_value.gid) read EVERY page of the project's
     stories: keep using the offset token until none comes back. Keep only stories whose resource_subtype is
@@ -142,7 +155,7 @@ Look up at most 60 TO DO projects in one run, ONE PROJECT AT A TIME, never sever
  and carry on; count it as failed. That TIME line is only a note in this chat: a failed lookup is NOT saved in
 Glean_Request_Timing_Cache, so the project is looked up again next run. If more than 5 lookups fail, stop (STATUS = FAILED, phase 3).
 Existing rows in Glean_Request_Timing_Cache are never changed, overwritten or deleted; you only add new ones.
-Save each project ONCE. After every 25 projects looked up, and at the end, add rows to Glean_Request_Timing_Cache only for
+Save each project ONCE. After every 15 projects looked up, and at the end, add rows to Glean_Request_Timing_Cache only for
 lookups that have a started_at and were NOT already saved earlier in this run, and only for projects that do not already
 have a row in the tab (read column A first). Never add a second row for a project. Add them BELOW the last used row (use the
 Google Sheets append action if you have one; otherwise count the non-empty cells in column A under the header, n, and
@@ -156,9 +169,9 @@ in column A is NOT new, so do not save it again. (On 28 Nov a run saved a projec
 Read the tab back to check the new rows are there and that the rows above them are unchanged. If a project still appears
 twice, do NOT stop, do NOT delete anything and do NOT count it as a failure: write "DUPLICATE CACHE ROW <gid>, rows <a> and
 <b>" in the report and carry on to phase 4 (the sheet reads the first row for a project, so the page is not affected).
-If more than 60 projects were TO DO, you stop after the 60th: reply STATUS = PARTIAL, say how many projects are left,
+If more than 40 projects were TO DO, you stop after the 40th: reply STATUS = PARTIAL, say how many projects are left,
 and do NOT write Glean_Requests (a list with missing start dates would be wrong, not just old). Running it again
-continues from the cache. A run with 60 or fewer TO DO projects carries on to phase 4.
+continues from the cache. A run with 40 or fewer TO DO projects carries on to phase 4.
 
 PHASE 4 - WRITE Glean_Requests
 Columns A to P, one row per REQ line, newest first (sort by submitted at, latest first, then by gid). Build every row from
@@ -204,7 +217,7 @@ Phase 0: whether Get Task Stories worked with a project gid, and the In Progress
 Portfolio items fetched (and how many on each page); PRJ lines written.
 Tasks read (READ) and EXPECTED; pages read (and how many tasks on each page); OLD tasks (created before 2026-07-01, no
 line); REQ lines written and the oldest submitted at among them; tasks skipped by the code or Sprint rules.
-Projects on the REQ lines; found in the cache; looked up this run; still to do; lookups that failed; projects with a start
+Projects on the REQ lines; found in the cache; candidates; skipped today by the weekday rule; looked up this run; still to do; lookups that failed; projects with a start
 date (of those: count only TIME lines whose started_at is a date, not a dash; this must equal the number of rows you added
 to Glean_Request_Timing_Cache, and if it does not, say so).
 Rows written to Glean_Requests, and whether the read-back passed (first row, last row, count). Rows with matched TRUE.
