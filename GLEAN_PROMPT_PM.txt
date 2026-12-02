@@ -119,7 +119,10 @@ the task was found under).
 Safety check first: if Glean_PM_Projects would have fewer than 50 rows, treat it as a bad fetch: write nothing and
 report STATUS = FAILED. Also compare with the rows-now numbers you read in phase 0: if Glean_PM_Projects would have
 fewer rows than half_projects (E8), or Glean_PM_Tasks fewer rows than half_tasks (E9), write nothing to that tab and
-say so. Compare each tab only with its own number (projects with E5/E8, tasks with E6/E9). Also check that you processed
+say so. Compare each tab only with its own HALF number: projects with E8, tasks with E9. E5, E6 and E7 are for the
+report only and are NEVER a reason to stop: tasks and projects finish or fall due every day, so a tab with a few rows
+fewer than yesterday (for example 38 task rows against 39) is normal and must be written. (On 3 Dec 2026 a run refused to
+write 38 task rows because the sheet held 39, so the dashboard stayed a day behind.) Also check that you processed
 every PM in pm_count (E2): if not, write nothing and report STATUS = FAILED.
 For each of Glean_PM_Tasks and then Glean_PM_Projects:
  a. Write all the rows in ONE Google Sheets values update, starting at A2, with the value input option RAW (so
