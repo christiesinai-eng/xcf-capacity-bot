@@ -146,13 +146,15 @@
         var parts = s.split(' | ').map(function (p) { return p.trim(); }).filter(function (p) { return p && !/^XCFP?-\d+$/.test(p) && !/^XCFT-\d+$/.test(p) && !/^\[no value\]$/.test(p) && !/^FY\d+\s*Q\d.*$/.test(p) && !/^20\d\d$/.test(p); });
         return parts[parts.length - 1] || s;
       }
+      /* the roadmap row's url ends in the project's gid: link straight to the project, the same way the other cards do */
+      var projUrl = function (u) { var m = String(u || '').match(/(\d{6,})\/?$/); return m ? 'https://app.asana.com/1/41261904390129/project/' + m[1] : ''; };
       var P = RT.map(function (t) {
         var sub = t.subtasks || [];
         var f = function (fn) { return sub.find(function (s) { return fn(s.name.trim()) && s.due_on; }); };
         var prod = f(function (n) { return n === 'Production'; }), mkt = f(function (n) { return n === 'In Market'; }), brief = f(function (n) { return /project brief due/i.test(n); });
         var m = t.name.match(/XCFP?-\d+|XCFT-\d+/);
         return {
-          name: t.pmName ? t.pmName.trim() : clean(t.name), code: m ? m[0] : '', completed: t.completed, dropped: t.dropped || false, regions: t.regions || [], projectStatus: t.projectStatus || null,
+          name: t.pmName ? t.pmName.trim() : clean(t.name), code: m ? m[0] : '', url: projUrl(t.url), completed: t.completed, dropped: t.dropped || false, regions: t.regions || [], projectStatus: t.projectStatus || null,
           production: prod ? { start: pd(prod.start_on) || pd(prod.due_on), end: pd(prod.due_on) } : null,
           inMarket: mkt ? { start: pd(mkt.start_on) || pd(mkt.due_on), end: pd(mkt.due_on) } : null,
           brief: brief ? pd(brief.due_on) : null
@@ -177,6 +179,8 @@
       MEM.forEach(function (m) { (m.tasks || []).forEach(function (t) { var c = t.proj && t.proj.match(/XCFP-\d+/); if (c) taskCount[c[0]] = (taskCount[c[0]] || 0) + 1; }); });
       return { P: P, status: status, cnt: cnt, listed: listed, taskCount: taskCount };
     })();
+    /* a forecaster project's name as a link into Asana (plain text when the row has no url) */
+    function fcLink(p, inner) { return p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener" title="Open in Asana">' + inner + ' ↗</a>' : inner; }
 
     /* ═════════════ Overview cards ═════════════ */
     function renderKpis() {
@@ -469,7 +473,7 @@
         rows.slice(pg.start(), pg.start() + SHOW).forEach(function (p) {
           var s = status(p), l = FC_LAB[s] || ['', 'grey'], ps = FC_PS[p.projectStatus];
           var reg = p.regions.length ? chip(esc(p.regions[0]) + (p.regions.length > 1 ? ' +' + (p.regions.length - 1) : ''), 'grey') : '';
-          gh += '<div class="gl"><b>' + esc(p.code && p.name.indexOf(p.code) < 0 ? p.code + ': ' + p.name : p.name) + '</b><div class="tags">' + chip(l[0], l[1]) + (ps ? chip(ps[0], ps[1]) : '') + reg + '</div></div><div class="gr"><div class="today" style="left:' + np + '%;top:0;bottom:0"></div>';
+          gh += '<div class="gl"><b>' + fcLink(p, esc(p.code && p.name.indexOf(p.code) < 0 ? p.code + ': ' + p.name : p.name)) + '</b><div class="tags">' + chip(l[0], l[1]) + (ps ? chip(ps[0], ps[1]) : '') + reg + '</div></div><div class="gr"><div class="today" style="left:' + np + '%;top:0;bottom:0"></div>';
           if (p.production && p.production.end >= w0 && p.production.start < w1) gh += '<div class="gb prod" style="left:' + pos(p.production.start) + '%;width:' + Math.max(0.6, pe(p.production.end) - pos(p.production.start)) + '%;top:14px">Production</div>';
           if (p.inMarket && p.inMarket.end >= w0 && p.inMarket.start < w1) gh += '<div class="gb mkt" style="left:' + pos(p.inMarket.start) + '%;width:' + Math.max(0.6, pe(p.inMarket.end) - pos(p.inMarket.start)) + '%;top:50px">' + esc(fmtDay(p.inMarket.start) + ' – ' + fmtDay(p.inMarket.end)) + '</div>';
           if (p.brief && p.brief >= w0 && p.brief < w1) gh += '<span style="position:absolute;left:' + pos(p.brief) + '%;top:16px;width:16px;height:16px;background:var(--gold);transform:rotate(45deg);border-radius:3px" title="Project brief due ' + esc(fmtDayY(p.brief)) + '"></span>';
@@ -748,7 +752,7 @@
       var cnt = FC.cnt, status = FC.status;
       var rows = FC.listed.map(function (p) {
         var s = status(p), l = FC_LAB[s] || ['', 'grey'], ps = FC_PS[p.projectStatus], tasks = FC.taskCount[p.code] || 0;
-        return row(['<b>' + esc(p.code || '–') + '</b><br>' + esc(pretty(p.name)), esc(p.regions.join(', ') || '–'), chip(l[0], l[1]), ps ? chip(ps[0], ps[1]) : '–', String(tasks),
+        return row(['<b>' + esc(p.code || '–') + '</b><br>' + fcLink(p, esc(pretty(p.name))), esc(p.regions.join(', ') || '–'), chip(l[0], l[1]), ps ? chip(ps[0], ps[1]) : '–', String(tasks),
           p.production ? esc(fmtDay(p.production.start) + ' – ' + fmtDayY(p.production.end)) : '–', p.inMarket ? esc(fmtDay(p.inMarket.start) + ' – ' + fmtDayY(p.inMarket.end)) : '–'], ' data-group="fc" data-pane="' + s + '"');
       });
       return { t: 'Project forecaster', s: 'Production and in-market windows for XCF roadmap requests.', h:
