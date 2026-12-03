@@ -13,8 +13,11 @@ HOW TO WORK (read this first)
 - Use only your normal Asana and Google Sheets actions. Do not use the code sandbox and do not upload files: it has
   been unreliable. Do the rules by reading and reasoning.
 - Keep your working notes small: for each roadmap item keep only what the columns below need.
+- Asana sometimes drops a call with a network or timeout error (the 05:30 run on 4 Dec stopped on one, twice). That is
+  not a wrong answer: just make the same call again, up to three attempts in all, before you count it as failed. (A wrong-project
+  answer in phase 3 is a different case and keeps its own rule there.)
 - Finish the phases in order. The sheet write (phase 4) is the point of the run. If a phase cannot finish (a call
-  still fails after one retry), stop and report which phase and why. Write nothing rather than a part-filled tab.
+  still fails after those three attempts), stop and report which phase and why. Write nothing rather than a part-filled tab.
 - Never invent data. A stale tab is better than a half-filled one.
 
 PHASE 1 - THE PORTFOLIO
@@ -112,7 +115,10 @@ For each of Glean_Roadmap_Subtasks and then Glean_Roadmap:
 Do not move on to the next tab until the read-back for this one has passed. If a tab does not pass, say so, stop.
 
 STAMP (the last step before the report; only after EVERY read-back above has passed)
-Read column A of the Sync_Log tab and find the row whose column A is exactly roadmap_at. Write the current UTC time, as plain
+Read the range A1:B30 of the Sync_Log tab in ONE read (give that exact range, not just "column A") and find the row whose
+column A is exactly roadmap_at (it is normally row 10, so cell B10; the rows tasks_at ... pm_updates_at are next to each other).
+If you cannot find it, read A1:B60 once more before you decide it is missing (on 26 Nov a PM run, on 2 Dec the Requests agent and
+on 4 Dec this agent said the row was missing when it was there, so a short or cut-off read is the likely cause). Write the current UTC time, as plain
 text in the form YYYY-MM-DDTHH:MM:SSZ (for example 2026-11-23T20:05:00Z), to column B of that row only, with the value
 input option RAW. Never append a row and never change any other cell of Sync_Log. Do not stamp if anything failed, a tab
 was left unwritten or the run is PARTIAL in a way that left a tab unchanged: a missing or old stamp is how the dashboard
