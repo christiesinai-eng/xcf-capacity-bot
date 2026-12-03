@@ -95,6 +95,12 @@ One Glean_Roadmap_Subtasks row per bar name in the notes, grouped by roadmap ite
 from the note lines only:
 - roadmap_url and roadmap_name = that item's url and name; subtask = the bar name;
 - start_date = the start in the note, due_date = the due in the note (blank when the note has a dash).
+- A bar with no dates at all still gets its row, with both dates blank. Never leave an item out because its bars are empty
+  (on 4 Dec XCFP-852 was left out this way). Only an item whose ITEM note line has no bar names has no rows.
+ROW COUNT, before you write anything: add up the bar names across ALL the ITEM note lines and write the total down as
+EXPECTED ROWS. The list you write must have exactly that many rows: each bar of each item ONCE, and all the rows of an item
+together in one block. If the list has a different number of rows, or the same roadmap_url and subtask twice, you have
+copied or lost rows (on 4 Dec the last twenty rows were there twice): rebuild the list from the ITEM lines before you write.
 Safety check first: if Glean_Roadmap would have fewer than 20 rows, treat it as a bad fetch: write nothing and
 report STATUS = FAILED. Also read how many rows each tab holds now; if a tab would drop to less than half its
 current rows, write nothing to it and say so.
@@ -112,6 +118,18 @@ For each of Glean_Roadmap_Subtasks and then Glean_Roadmap:
     first and write second: if the run stops half way the tab must still hold complete rows.
  c. Read the tab back: row 2, the last row, and column A. Check the first and last rows are what you wrote (dates
     still text), and that the number of non-empty cells in column A is rows + 1 (the header).
+ d. Then read the WHOLE tab back in one read (columns A to C of rows 1 to {rows+20}; for Glean_Roadmap_Subtasks that is
+    roadmap_url, roadmap_name, subtask) and check every one of these:
+    - rows + 1 non-empty rows, and nothing at all below the last row you wrote (stale rows from an older, longer refresh
+      are what left duplicates on 4 Dec);
+    - every url (Glean_Roadmap: column B; Glean_Roadmap_Subtasks: column A) starts with
+      https://app.asana.com/0/portfolio/1217210785824637/ and ends with the gid of one of the RI lines (on 4 Dec two rows
+      for XCF-13842 had the portfolio part missing);
+    - no roadmap_url and subtask pair (or, for Glean_Roadmap, no url) appears twice;
+    - for Glean_Roadmap_Subtasks, the number of rows equals EXPECTED ROWS, and every item with bar names in its ITEM line
+      is in the tab.
+    If any check fails, rewrite that tab ONCE from the ITEM and RI lines (steps a to c again, with the clearing below),
+    then run step d again. If it fails a second time, stop with STATUS = FAILED (phase 4, and which check) and do not stamp.
 Do not move on to the next tab until the read-back for this one has passed. If a tab does not pass, say so, stop.
 
 STAMP (the last step before the report; only after EVERY read-back above has passed)
@@ -138,5 +156,8 @@ Bar tasks ignored because their bar type was "Parent task": N.
 Bar tasks named from the bar type field because their own name is not a bar name: N (never 0 at the moment: if it is 0, say so).
 Duplicate check: pairs of items found with the same bar dates (name both), and what you did about each; 0 if none.
 Rows written to each tab, and for each tab whether the read-back passed (first row, last row, count).
+Expected rows (from the ITEM lines) and rows written to Glean_Roadmap_Subtasks: both numbers. Whole-tab check (step d) for each
+tab: passed or failed, and for each failed check what you found (rows below the last row, urls without the portfolio part, pairs
+twice, items missing) and whether the rewrite fixed it.
 Anything skipped or failed.
 Stamp: the time you wrote to Sync_Log (roadmap_at), or "not stamped" and why.
