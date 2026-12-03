@@ -1,3 +1,8 @@
+> **Not in use (3 Dec 2026).** These prompts are for a plan where a Claude scheduled task builds the report and
+> writes the sheet. That plan was not used: the Glean agents and a Slack routine write the sheet, and `xcf-workflow` is
+> redeployed by hand only when the page changes. Kept for reference. The old `xcf-capacity-report-daily` task that is
+> still running belongs to the old Control Tower.
+
 # Scheduled task prompts for the Google Sheet layer
 
 These are the prompts the Claude scheduled tasks run **after** the dashboard has been switched over to read the

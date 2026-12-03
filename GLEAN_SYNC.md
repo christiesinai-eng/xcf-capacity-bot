@@ -1,3 +1,8 @@
+> **Superseded (3 Dec 2026).** Since 25 Nov 2026 the Glean agents are the only writers of the sheet and `xcf-workflow`
+> reads their `Glean_` tabs; all six agents and the Slack routine run on their own schedule every morning and stamp
+> `Sync_Log`. The current prompts are the `GLEAN_PROMPT*.txt` files and `ROUTINE_PM_UPDATES.txt`, and the current
+> description is "Going live on the Glean tabs" in `SHEET_SYNC.md`. The status table below is from 12 Nov and is out of date.
+
 # Optional: Glean agents that fill the sheet from Asana, without the Mac
 
 The daily build already writes the Google Sheet (see `SHEET_SYNC.md`). Glean agents are a second way to fill its

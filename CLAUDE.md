@@ -3,10 +3,16 @@
 Read [AGENTS.md](AGENTS.md) first — it covers what this app is, how it's built, the
 configuration constants, and the gotchas. This file adds the Claude-specific workflow.
 
-The dashboard's data also lives in a Google Sheet that the build keeps current; the page reads it live and
-falls back to the data built into it. How that works, the daily refresh procedure and the one-off switch-over
-are in [SHEET_SYNC.md](SHEET_SYNC.md). Read it before touching `template.html`'s data handling, the sheet, or
-the scheduled refresh.
+This repo builds the **XCF Workflow** dashboard: https://xcf-workflow.dashboard.xero.dev (app `xcf-workflow`,
+team `design`). It replaced the XCF Capacity Control Tower (`xcf-capacity-report`), which is being retired.
+**Never deploy to `xcf-capacity-report`.** Where an older doc, comment or skill still uses that name, it means the old app.
+
+The page reads its data live from a Google Sheet. The sheet is written by Glean agents and a Slack routine that
+Christie owns, **not by the build**; the build's own copy of the data is only the fallback the page shows if the sheet
+cannot be read. So a data refresh needs no deploy, and only a change to the page itself does. How that works is in
+[SHEET_SYNC.md](SHEET_SYNC.md), section "Going live on the Glean tabs". Read it before touching `template.html`'s data
+handling or the sheet. (Its "Daily refresh" and "one-off, with the build as the writer" sections describe a plan that was
+not used.)
 
 ## The skill
 
@@ -14,24 +20,35 @@ This repo ships a skill at `.claude/skills/xcf-control-tower/SKILL.md` covering 
 dashboard end to end. It loads automatically when the work touches the report. Prefer
 it over re-deriving how a tab works.
 
-## Refresh and redeploy
+## Redeploy (when the page itself changed)
 
-"Refresh and redeploy" is the most common request in this repo. It means both steps:
+Data refreshes need nothing from you: the Glean agents update the sheet every morning and the page reads it live.
+A redeploy is only for a change to the page (a card, tab, chart, column or style), and it means both steps:
 
 ```bash
 node src/index.js --once
 ```
 
-Then deploy the file it just wrote using the `mcp__Xero_Deploy__deploy_app` tool:
+Then deploy the file it just wrote (`reports/xcf-report-YYYY-MM-DD.html`, today's NZT date) using the
+`mcp__Xero_Deploy__deploy_app` tool, following the `dashboard-accelerator` skill from the `ai-accelerator` plugin:
 
-- `team`: `creative-foundry`
-- `app_name`: `xcf-capacity-report`
-- `index_html_path`: `reports/xcf-report-YYYY-MM-DD.html` (today's NZT date)
-- `auth_mode`: `okta`
+- `app_name`: `xcf-workflow` (never `xcf-capacity-report`, and never a new name)
+- `team`: `design`
+- `auth_mode`: `okta` (open to Xero staff, no allowlist; don't change it)
+- `sheets`: `{ sheet_url: "https://docs.google.com/spreadsheets/d/1O_NgLKn_0TaYDc6YvkMvfdvejg-p3T-IKClazq6Hk9U/edit", ranges: <SheetAdapter.RANGES> }`,
+  with the ranges from `node -e "console.log(JSON.stringify(require('./src/sheetAdapter').RANGES))"`. Leave `sheets`
+  out, or send the wrong ranges, and the live page loses its data.
 
-The user has to approve an Okta prompt at the URL the tool returns — surface that URL
-immediately rather than waiting. After approval the scan takes roughly five to seven
-minutes; poll `get_status` rather than assuming it worked.
+Run `get_status` first to confirm the owner, auth mode and state. The user has to approve an Okta prompt at the URL
+the tool returns — surface that URL immediately rather than waiting. After approval the scan takes roughly five to
+seven minutes; check `get_status` once after a few minutes rather than repeatedly, because each call can issue a new
+Okta code and invalidate the previous link. When it is live, run `sheet_status`: it should say `connected`. If it says
+`needs_reconnect`, run `connect_sheet` (the user signs in with a Google account that can open the sheet). Then open the
+live page: the header should read "Data: live from the Google Sheet", not "built into this page".
+
+If the deploy comes back `queued_for_review`, the app owner (Christie) has to click Approve in a Slack DM from the
+deploy platform. Tell the user and don't retry. If a deploy breaks the page, restore the previous version in the
+Dashboard Directory (https://dashboard-directory.dashboard.xero.dev, the app, Manage, Show versions, Restore).
 
 Deploys fail intermittently with a bare `deploy_failed`. Retrying once is the right
 first move — it usually succeeds. Don't start debugging the HTML until a second
@@ -56,23 +73,29 @@ inside inline `<script>` blocks. Two things to respect:
   one occurrence produced a bug that looked fixed locally. Grep for every occurrence
   before editing, and use `replace_all` when the change should be uniform.
 
-## Working in the shared folder
+## Working copy, sharing and who can deploy
 
-This project's working copy lives in the shared Drive folder
-`Shared drives/XCF @ Xero/Platforms Licences/Claude/xcf-capacity-bot`
-(the absolute prefix differs per person — `/Users/<you>/Library/CloudStorage/GoogleDrive-<your email>/`).
-The path contains spaces and an `@`, so quote it in every shell command.
+The code is on GitHub: `christiesinai-eng/xcf-capacity-bot`, branch **`assets-delivered`** (the branch the live page
+is built from; `main` is the old Control Tower). Clone it to your own machine, for example `~/dev/xcf-workflow`, not
+into a shared Drive folder. The shared Drive folder
+`Shared drives/XCF @ Xero/Platforms Licences/Claude/xcf-capacity-bot` still holds the old Control Tower copy, so don't
+build or deploy this dashboard from it. Then run `npm install` and `npm test`.
 
-- **Credentials stay out of the folder.** They live in `~/.xcf-lighthouse.env`. If a build
-  says `No ASANA_TOKEN found`, help the user create that file from `.env.example`.
-- **Who is in which POD is `config/pod-map.json`**, a shared file. A new joiner needs an
-  entry or they show as "Unknown".
-- **Warn before editing code.** Other people use this folder; two machines saving the same
-  file creates conflict copies. Ask the user whether anyone else is mid-change.
-- **Commit and push after each change.** Do git operations from one machine at a time.
-- **Never upload files into the folder via the Drive API or website** — it converts `.html`
-  and `.md` to Google Docs stubs. Writing through the local folder is fine.
-- **Deploying needs maintainer rights** on the app and an Okta approval from the user.
+- **Credentials stay out of the project.** They live in `~/.xcf-lighthouse.env`. If a build
+  says `No ASANA_TOKEN found`, help the user create that file from `.env.example`. `SLACK_TOKEN` is optional
+  for a build (without it the Slack part uses its cache).
+- **People, leave and summaries live in the sheet.** Who is on which POD, who is a PM, hand-typed leave and written
+  summaries are the sheet's `People`, `OOO_Manual` and `Notes` tabs, which the page reads live (see `SHEET_SYNC.md`).
+  `config/pod-map.json` only feeds the build's built-in fallback copy.
+- **Never write to the sheet from here.** The `Glean_*` tabs and `Sync_Log` belong to Christie's Glean agents and the
+  Slack routine, and a hand edit is overwritten. Don't run `src/sheetSync.js`. If a change needs an agent to write
+  something different, edit its prompt file in the repo (`GLEAN_PROMPT*.txt`, `ROUTINE_PM_UPDATES.txt`) and tell
+  the user: Christie pastes the prompts into Glean herself.
+- **Pull first, and ask who else is mid-change.** Christie owns the app; Quincey Brinker and Sha Edalati are
+  maintainers (added 3 Dec 2026). `git pull` before you edit, and ask the user whether anyone else is mid-change.
+- **Commit and push after each change** to `assets-delivered`, so there is always a version to roll back to.
+- **Deploying needs maintainer rights** on `xcf-workflow` and an Okta approval from the user. Maintainers can
+  deploy and reconnect the sheet; only the owner can archive or transfer the app.
 
 **Don't commit generated output or secrets.** `reports/`, `.env`, `node_modules/`, and
 `logs/` are gitignored and should stay that way. `slack-pm-updates-cache.json` is
@@ -123,8 +146,8 @@ standalone `roadmap-timeline.html` file, not for the main report.
 - **Generated CSS (commit it):** after editing the CSS inside `template.html` run `node scripts/make-light-theme.js`; after editing
   `brand/source/mockup.css` run `node scripts/scope-mockup-css.js`. The build does NOT run them, it reads their output.
 - **Quick look without a full build:** `node scripts/brand-preview.js` pours the newest report's data into the template in seconds.
-- **Two work-in-progress cards** (Briefs in review, Assets delivered) show the mockup's sample numbers, labelled "(WIP)" and "Sample
-  numbers": the report has no data for them yet.
+- **One work-in-progress card** (Briefs in review) shows the mockup's sample numbers, labelled "(WIP)" and "Sample numbers": there is
+  no data for it yet. Assets delivered is no longer one of these: it reads real data from the sheet (`Glean_Assets_Raw`, `Assets_Adjustments`).
 - **Logo:** `brand/assets/xcf-workflow-for-light-bg.png` and `...-for-dark-bg.png`.
 - **Font weights:** the embedded Special Gothic maps 500 and up to the bold file, so use 400 for regular text.
 - The previous design is kept in `brand/archive/`.

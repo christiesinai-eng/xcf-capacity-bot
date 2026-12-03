@@ -1,12 +1,14 @@
-# XCF Capacity Control Tower
+# XCF Workflow (formerly the XCF Capacity Control Tower)
 
 A daily capacity and delivery dashboard for The Creative Foundry (XCF), Xero's in-house
-creative team. It pulls live data from Asana and Slack, injects it into a single
-self-contained HTML file, and that file gets deployed to an internal Xero URL.
+creative team. The page reads its data live from a Google Sheet that Glean agents fill from
+Asana and Slack. The build turns `template.html` into a single self-contained HTML file, with a
+built-in copy of the data as a fallback, and that file gets deployed to an internal Xero URL.
 
-- **Live dashboard:** https://xcf-capacity-report.dashboard.xero.dev (Xero VPN required)
+- **Live dashboard:** https://xcf-workflow.dashboard.xero.dev (Xero VPN required; open to Xero staff on Okta). App `xcf-workflow`, team `design`.
+- **Old Control Tower:** `xcf-capacity-report` is being retired. **Never deploy to it.** Older docs, comments and the skill name it.
 - **Audience:** XCF producers, PMs, and the creative leadership team
-- **Owner:** Christie Sinai
+- **Owner:** Christie Sinai. **Maintainers:** Quincey Brinker, Sha Edalati (added 3 Dec 2026).
 
 New to the project and just need to run and deploy it? Read `RUNBOOK.md` instead.
 
@@ -54,8 +56,9 @@ reports/              Generated output (gitignored).
 
 ### Data flow
 
-The page can also read its data from a Google Sheet that the build keeps up to date, so a data refresh needs no
-deploy. See `SHEET_SYNC.md`. The flow below is what the build does either way, and what the page falls back to.
+The page reads its data live from a Google Sheet that Christie's Glean agents (and a Slack routine) keep up to date,
+so a data refresh needs no deploy. The build does not write the sheet. See `SHEET_SYNC.md`, section "Going live on
+the Glean tabs". The flow below is what the build does: it makes the page and the built-in copy of the data the page falls back to.
 
 
 ```
@@ -228,8 +231,8 @@ day numbers so the machine's time zone cannot change the answer. Run `npm test` 
 - **Generated CSS (commit it):** after editing the CSS inside `template.html` run `node scripts/make-light-theme.js`; after editing
   `brand/source/mockup.css` run `node scripts/scope-mockup-css.js`. The build does NOT run them, it reads their output.
 - **Quick look without a full build:** `node scripts/brand-preview.js` pours the newest report's data into the template in seconds.
-- **Two work-in-progress cards** (Briefs in review, Assets delivered) show the mockup's sample numbers, labelled "(WIP)" and "Sample
-  numbers": the report has no data for them yet.
+- **One work-in-progress card** (Briefs in review) shows the mockup's sample numbers, labelled "(WIP)" and "Sample numbers": there is
+  no data for it yet. Assets delivered is no longer one of these: it reads real data from the sheet (`Glean_Assets_Raw`, `Assets_Adjustments`).
 - **Logo:** `brand/assets/xcf-workflow-for-light-bg.png` and `...-for-dark-bg.png`.
 - **Font weights:** the embedded Special Gothic maps 500 and up to the bold file, so use 400 for regular text.
 - The previous design is kept in `brand/archive/`.

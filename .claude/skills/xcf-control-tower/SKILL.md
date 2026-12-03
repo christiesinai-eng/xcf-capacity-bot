@@ -2,7 +2,7 @@
 name: xcf-control-tower
 description: >
   Guides Claude through building, maintaining, and extending the XCF Capacity Control Tower — 
-  the XCF team's daily HTML dashboard at https://xcf-capacity-report.dashboard.xero.dev.
+  the XCF team's HTML dashboard, now called XCF Workflow, at https://xcf-workflow.dashboard.xero.dev (app `xcf-workflow`; the old Control Tower, xcf-capacity-report, is being retired).
   Use this skill whenever someone asks to: rebuild the capacity report, add a new tab, 
   change which Asana portfolio or custom field is used, update who appears on a tab, 
   fix data discrepancies, update OOO dates, refresh and redeploy, or understand how 
@@ -16,17 +16,23 @@ The XCF Capacity Control Tower is a daily HTML dashboard for The Creative Foundr
 at Xero. It pulls live data from Asana and Slack, injects it into a self-rendering HTML template,
 and deploys to an internal Xero dashboard URL via the Xero Deploy MCP tool.
 
-**Live URL:** https://xcf-capacity-report.dashboard.xero.dev (Xero VPN required)
-**Working copy:** the shared Drive folder `Shared drives/XCF @ Xero/Platforms Licences/Claude/xcf-capacity-bot`
-(absolute prefix differs per person: `/Users/<you>/Library/CloudStorage/GoogleDrive-<email>/`;
-quote the path — it has spaces and an `@`). **History/backup:** GitHub
-`christiesinai-eng/xcf-capacity-bot` (private, internal). A kick-off prompt for new
-maintainers is in `PICKUP_PROMPT.md`.
+> **Read this first (updated 3 Dec 2026).** This skill was written for the old XCF Capacity Control Tower
+> (`xcf-capacity-report`). The same code now builds **XCF Workflow**, which replaced it. Differences that matter:
+> the live app is `xcf-workflow` (team `design`), **never deploy to `xcf-capacity-report`**; the sheet is written by
+> Glean agents and a Slack routine, **not by the build**, so a data refresh needs no deploy; the code lives on GitHub
+> branch `assets-delivered`, not in the shared Drive folder. Anything below about the 8am deploy tasks, "refresh and
+> redeploy" with today's data, or the build writing the sheet describes the old flow. `CLAUDE.md` has the current
+> deploy settings and `SHEET_SYNC.md` ("Going live on the Glean tabs") explains the data flow.
+
+**Live URL:** https://xcf-workflow.dashboard.xero.dev (Xero VPN required; open to Xero staff on Okta)
+**Working copy:** clone GitHub `christiesinai-eng/xcf-capacity-bot`, branch `assets-delivered` (private, internal), to your own
+machine. The shared Drive folder still holds the old Control Tower copy: don't build or deploy from it.
+A kick-off prompt for new maintainers is in `PICKUP_PROMPT.md`.
 **Deploy command:**
 ```
 node src/index.js --once
 ```
-Then deploy the generated file via `mcp__Xero_Deploy__deploy_app`.
+Then deploy the generated file via `mcp__Xero_Deploy__deploy_app` to `xcf-workflow` (settings under "How to Deploy").
 
 ---
 
@@ -55,7 +61,8 @@ reports/               — generated daily HTML files
 ```
 
 **The Google Sheet layer.** The page reads its data from the sheet "XCF Lighthouse - Dashboard Data" through
-`/api/sheet` and falls back to the data built into it. The build also saves its datasets to
+`/api/sheet` and falls back to the data built into it. The sheet is written by Christie's Glean agents and a Slack
+routine; the build-writes-the-sheet flow described in the next sentence was not used (don't run `sheetSync`). The build also saves its datasets to
 `reports/xcf-data-DATE.json`, and `node src/sheetSync.js plan` turns that into a small set of
 `update_spreadsheet` requests (applied with the Sheets connector, then proven with the `Checks` tab). People,
 leave typed by hand and written summaries live in the `People`, `OOO_Manual` and `Notes` tabs and are never
@@ -368,7 +375,11 @@ was removed, so `renderBAU()` is unreachable. Harmless; safe to delete.
 
 ---
 
-## Scheduled tasks
+## Scheduled tasks (old Control Tower only)
+
+These belong to the old `xcf-capacity-report` app and run on Christie's Mac until it is retired. They do **not**
+refresh XCF Workflow: its data comes from the Glean agents and the Slack routine, and it is redeployed by hand only when
+the page changes. Don't copy their "build and deploy" pattern for the new app.
 
 Two live tasks in `~/.claude/scheduled-tasks/`:
 
@@ -393,29 +404,41 @@ of it.
 
 ## How to Deploy
 
+Only when the page itself changed. Data refreshes need no deploy.
+
 1. Run the build:
    ```
    node src/index.js --once
    ```
-2. Deploy via Xero Deploy MCP:
-   - `team: creative-foundry`
-   - `app_name: xcf-capacity-report`
-   - `index_html_path: reports/xcf-report-YYYY-MM-DD.html`
-   - `auth_mode: okta`
-3. Approve the Okta prompt at the URL shown
-4. Wait ~5-7 minutes for the scan to complete — poll `get_status` to confirm
+2. `get_status` for `xcf-workflow` (team `design`) to confirm the owner, auth mode and state.
+3. Deploy via Xero Deploy MCP (follow the `dashboard-accelerator` skill):
+   - `app_name: xcf-workflow` (never `xcf-capacity-report`, never a new name)
+   - `team: design`
+   - the built `reports/xcf-report-YYYY-MM-DD.html` (today's NZT date) as the page
+   - `auth_mode: okta` (no allowlist; don't change it)
+   - `sheets: { sheet_url: <the data sheet>, ranges: <SheetAdapter.RANGES> }`, with the ranges from
+     `node -e "console.log(JSON.stringify(require('./src/sheetAdapter').RANGES))"`. Without it the live page loses its data.
+4. Approve the Okta prompt at the URL shown
+5. Wait ~5-7 minutes for the scan, then check `get_status` once (each call can issue a new Okta code). If it is held as
+   `queued_for_review`, Christie, as owner, approves it in a Slack DM.
+6. `sheet_status` should say `connected`; if `needs_reconnect`, run `connect_sheet`. The page header should read
+   "Data: live from the Google Sheet".
 
 ---
 
 ## Common Maintenance Tasks
 
-### Refresh and redeploy with today's data
+### Refresh and redeploy (XCF Workflow)
+Data refreshes need no deploy: the Glean agents update the sheet and the page reads it live. Redeploy only when the
+page itself changed:
 ```
 node src/index.js --once
 ```
-Then deploy the new `reports/xcf-report-YYYY-MM-DD.html`.
+Then deploy the new `reports/xcf-report-YYYY-MM-DD.html` to `xcf-workflow` (see "How to Deploy"). For the old Control
+Tower this used to mean rebuilding and deploying daily with today's data; that no longer applies.
 
 ### Add/remove a person from the Capacity tab
+(On the live XCF Workflow page, people come from the sheet's `People` tab and need no deploy. The steps below change the build's built-in copy.)
 - To **exclude** someone: add their exact Asana name to `EXCLUDED_MEMBERS` in `src/asana.js`
 - To **re-include** someone: remove from `EXCLUDED_MEMBERS`
 
@@ -531,7 +554,7 @@ You can use these as a starting point when making similar changes.
   `.gid` was requested fails silently and returns nothing. Match on gid.
 
 **Deploy refused with `load_skill_first`:**
-- Pass `skill: "dashboard-accelerator@2.14"` on `deploy_app`. Required since Oct 2026.
+- Pass `skill: "dashboard-accelerator@3.4"` (or the version the ai-accelerator plugin gives you) on `deploy_app`. Required since Oct 2026.
 
 **Deploy returns `needs_external_confirmation`:**
 - Something in the page references an external domain. Request comments are the usual

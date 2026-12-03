@@ -1,8 +1,14 @@
 # The Google Sheet data layer
 
+> **Status (3 Dec 2026).** `xcf-workflow` is live and open to Xero staff, reading this sheet. The writers are the six
+> Glean agents and the Slack routine, **not the build**: read "Going live on the Glean tabs" below. The sections
+> "Daily refresh", "Monday summaries" and "Switching the dashboard to the sheet (one-off, with the build as the writer)"
+> describe an alternative plan with the build as the writer; it was not used, so don't follow it and don't run
+> `src/sheetSync.js` against the live sheet.
+
 The dashboard reads its numbers from one Google Sheet, **XCF Lighthouse - Dashboard Data**
 (`1O_NgLKn_0TaYDc6YvkMvfdvejg-p3T-IKClazq6Hk9U`, in the shared drive folder next to this project).
-The daily build writes the sheet. People edit a few tabs by hand. The page reads the sheet live, so a data
+The Glean agents write the sheet (the build-sync plan below is superseded). People edit a few tabs by hand. The page reads the sheet live, so a data
 change needs no deploy and no Okta approval. Only a change to the page itself (a new tab, chart or column)
 needs a deploy.
 
@@ -139,7 +145,7 @@ From go-live the page reads the `Glean_` copies of the agent tabs (`SOURCE_TAB` 
 Glean agents and the Slack routine are the writers and no Mac is involved. The tab names in the table above are the names
 the page uses internally; `Tasks` is read from `Glean_Tasks`, and so on. `People`, `OOO_Manual`, `Notes` and `Sync_Log`
 keep their names. The old real tabs (`Tasks` ... `Regional_Meta`) still hold the 29 Oct build sync's rows and are not read.
-`RANGES` in `src/sheetAdapter.js` is the list to give `deploy_app` as `sheets.ranges` (20 tabs).
+`RANGES` in `src/sheetAdapter.js` is the list to give `deploy_app` as `sheets.ranges` (18 ranges on 3 Dec 2026; the platform limit is 20).
 
 **Freshness.** Each agent stamps its own row of `Sync_Log` (`tasks_at`, `pm_at`, `roadmap_at`, `regional_at`,
 `requests_at`, `comments_at`, `pm_updates_at`) with the UTC time its last run finished, as the last step after its
@@ -155,14 +161,14 @@ row (`commentsStampFormula()` in `scripts/glean-extra-formulas.js`; blank while 
 **Steps (first as a private app, then open it up).**
 
 1. Build from the merged `go-live` tree (`node src/index.js --once`) so the built-in fallback data is today's.
-2. `deploy_app` as `xcf-workflow` (team `creative-foundry`, skill `dashboard-accelerator@3.4`) with
+2. `deploy_app` as `xcf-workflow` (team `design`, skill `dashboard-accelerator@3.4`) with
    `sheets: { sheet_url: <the sheet>, ranges: RANGES }` and `auth_mode: "allowlist"` for the owner only, so it can be
    checked before anyone else sees it. Then `connect_sheet`, approve Google's read-only consent as someone who can open the
    sheet, and `sheet_status` until `connected: true`.
 3. Open it: the header must read "Data: live from the Google Sheet" and "Updated" must be today. Compare a few numbers with
    the live Control Tower. Add `?data=embedded` to see the built-in copy for comparison.
 4. Redeploy the same app with `auth_mode: "okta"` to open it to everyone. Put a one-page "we have moved" file on the old
-   `xcf-capacity-report` URL, pause the 8am deploy task so it does not overwrite that page, and archive the old app after
+   `xcf-capacity-report` URL (still to do: the old app is being retired the week of 7 Dec 2026, each step on Christie's say-so), pause the 8am deploy task so it does not overwrite that page, and archive the old app after
    about a week (only its owner can).
 5. Point the Monday summaries task at the sheet's `Notes` tab (`sheetSync notes`) instead of the cache files.
 

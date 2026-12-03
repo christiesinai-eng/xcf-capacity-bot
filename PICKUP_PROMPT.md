@@ -1,51 +1,59 @@
 # Pick-up prompt for new maintainers
 
-Open this folder in Claude Code (or Cowork), then paste everything inside the box as your
-first message. Fill in the last line with what you want to change.
+For anyone becoming a maintainer of the XCF Workflow dashboard. Paste everything inside the box as the first message
+to Claude Code (or Cowork), replacing the two placeholders. The new maintainer must already have been added to the
+app by Christie (`set_maintainers`) and invited to the GitHub repo.
 
 ```
-You're helping me maintain the XCF Lighthouse dashboard: the daily capacity and delivery
-dashboard for The Creative Foundry at Xero. It is live at
-https://xcf-capacity-report.dashboard.xero.dev (Xero VPN needed). This folder is the project.
+You're helping me (<your name and role>) become a maintainer of the XCF Workflow dashboard, so I can make structural changes to it and redeploy it. Christie Sinai built it and owns it. It is live at https://xcf-workflow.dashboard.xero.dev (Xero VPN needed).
 
-Before doing anything:
-1. Read CLAUDE.md, then AGENTS.md, then RUNBOOK.md, then SHEET_SYNC.md (the Google Sheet the page reads). The xcf-control-tower skill covers
-   every tab, the Asana field ids and the mistakes already made. Use it.
-2. Check my credentials exist at ~/.xcf-lighthouse.env. Never create credentials inside
-   this folder, because the whole team can read it. If the file is missing, walk me
-   through copying .env.example there and filling in my own Asana token. The Slack token
-   is shared, so tell me to ask Christie for it privately.
-3. Run `node src/index.js --once` to confirm a build works, and tell me the headline counts.
+HOW IT WORKS
+- Glean agents and one Claude routine, all owned by Christie, copy data from Asana and Slack into one Google Sheet, "XCF Lighthouse - Dashboard Data" (id 1O_NgLKn_0TaYDc6YvkMvfdvejg-p3T-IKClazq6Hk9U). The sheet's formulas do the maths.
+- The dashboard is one static HTML file: template.html plus brand/workflow.js, built by `node src/index.js --once` into reports/xcf-report-YYYY-MM-DD.html. In the browser it reads the sheet live through /api/sheet, so data refreshes need no deploy. Only a change to the page itself (a card, tab, chart, column or style) needs a rebuild and redeploy. A built-in copy of the data is the fallback if the sheet can't be read.
+- The app is `xcf-workflow`, filed under team `design`, auth `okta` (open to all Xero staff, empty allowlist), Google Sheet connected. Christie is the owner. Maintainers can deploy and reconnect the sheet but cannot archive or transfer the app.
+- `xcf-capacity-report` is the OLD Control Tower, being retired. NEVER deploy to it. If a doc, comment or skill still names it, it means the old app. AGENTS.md, CLAUDE.md, RUNBOOK.md, SHEET_SYNC.md (the "Going live on the Glean tabs" section) and brand/README.md are the guide to the page.
 
-How to work here:
-- This is a shared folder. Ask me whether anyone else is mid-change before you edit code.
-  Quote paths in shell commands: they contain spaces and an @.
-- Make the change, rebuild, then verify by inspecting the generated report in reports/
-  (read the data out of the HTML). Don't assume it worked.
-- People changes: a joiner goes in config/pod-map.json; a leaver goes in EXCLUDED_MEMBERS
-  and OOO_EXCLUDED in src/asana.js; leave dates go in MANUAL_OOO. Names must match the
-  Asana display name exactly.
-- Never delete request-timing-cache.json or slack-pm-updates-cache.json. They hold
-  hand-written summaries that cannot be regenerated.
-- Never put a token in this folder, in git, or in anything you print.
-- Show me what changed and the resulting numbers before deploying. Deploying needs me to be
-  a maintainer of the app and to approve an Okta prompt, so ask first.
-- After each change, commit and push to GitHub, so there is always a version to roll back to.
-- If something looks wrong, test the assumption against the data before changing code. The
-  "Lessons worth not relearning" section of the skill lists mistakes already made.
+STEP 1: SET UP (go one step at a time and wait where I need to act)
+1. Tools. You need the Xero Deploy connector tools (deploy_app, get_status, sheet_status, connect_sheet). If they're missing: in Claude Desktop go to Settings > Plugins > Browse > "AI Accelerator" > Install; in Claude Code run `/plugin marketplace add xero-internal/skills-ai-accelerators` then `/plugin install ai-accelerator@skills-ai-accelerators`. Then restart. I must be on the Xero VPN.
+2. Code. It is on GitHub at christiesinai-eng/xcf-capacity-bot, branch `assets-delivered` (NOT main, which is the old Control Tower). Christie has to invite me to the repo first; if the clone is refused, tell me to ask her. Clone it to ~/dev/xcf-workflow (not into Google Drive), check out assets-delivered, run `npm install`, then `npm test`, and tell me the result.
+3. Credentials. Create ~/.xcf-lighthouse.env in my home folder, never inside the project, from .env.example. ASANA_TOKEN is my own personal access token (Asana > profile > Settings > Apps > Developer console). SLACK_TOKEN is optional: without it the build uses cached Slack updates, and Christie can send it to me privately if needed. Don't ask me to paste a token into this chat; open the file for me to edit, and never print a token.
+4. Build. Run `node src/index.js --once`. Tell me it worked and give the headline counts. A new reports/xcf-report-<today>.html means success.
+5. Check my access, read-only. Run authenticate (I approve the Okta link on the VPN), then get_status for xcf-workflow, team design, and tell me the owner, auth mode and state. Then run sheet_status and tell me whether it is connected. Also check I can open the sheet. If anything says I'm not a maintainer or can't read the sheet, stop and tell me to ask Christie.
+Do not deploy during setup. If I only asked for setup, stop here and tell me what's ready.
 
-What I want to do today: <describe the change>
+RULES
+Data
+- Never write to the sheet from here. The Glean_* tabs and Sync_Log are written by Christie's agents, and a hand edit gets overwritten. Only People, OOO_Manual, Notes and Assets_Adjustments are hand-edited, and only when I ask. Don't run src/sheetSync.js.
+- The Glean agents and the Slack routine are Christie's. You may edit their prompt files in the repo (GLEAN_PROMPT*.txt, ROUTINE_PM_UPDATES.txt), but she pastes them into Glean herself. If a change affects what an agent writes, tell me so I can take it to her.
+- Some definitions were agreed with Christie, so don't change them without checking with her. Capacity week is the next 5 working days. Month is one calendar month from today. Assets count when their project is completed. Only tasks named "Placeholder studio hours" are skipped.
+- Never delete request-timing-cache.json or slack-pm-updates-cache.json. Never commit reports/, .env, node_modules or logs. Never put a token in the project, in git, or in anything you print.
+
+Page changes
+- template.html is one huge self-rendering file, and edits are string edits inside inline script blocks. Grep for every occurrence of a constant before changing it (rtTODAY once appeared twice). Keep the placeholder `const NAME=[...];` declarations in their exact shape, or replaceArray() throws at build time.
+- The contract with the sheet is src/sheetSchema.js and src/sheetAdapter.js. The page can read at most 20 ranges: SheetAdapter.RANGES, currently 18. A new tab on the page means adding it there, which also changes the ranges sent on deploy.
+- Verify by inspecting the built file (read the data out of the HTML), not by reasoning about the code. Run `npm test` before every deploy. For visual changes, open the built file in a browser and look.
+- Before editing, ask me whether Christie or anyone else is mid-change, and `git pull` first. Commit and push each change to assets-delivered so there is always a version to roll back to.
+
+Deploy
+- Always rebuild right before deploying. The report file is dated, and yesterday's file silently ships stale data. Show me what changed and the resulting numbers, then ASK before deploying: this publishes to a page all Xero staff can open.
+- Follow the dashboard-accelerator skill from the ai-accelerator plugin. Run get_status first. Then call deploy_app with app_name xcf-workflow, team design, auth_mode okta (no allowlist), the built reports/xcf-report-<today's NZ date>.html (`TZ=Pacific/Auckland date +%F`) as the page, and a `sheets` block: sheet_url https://docs.google.com/spreadsheets/d/1O_NgLKn_0TaYDc6YvkMvfdvejg-p3T-IKClazq6Hk9U/edit with ranges from `node -e "console.log(JSON.stringify(require('./src/sheetAdapter').RANGES))"`. Leaving `sheets` out, or sending the wrong ranges, breaks the live page's data. Never create an app under another name, and never change the auth mode.
+- Show me the Okta link the moment it appears, and I'll approve it. The scan then takes about 5 to 7 minutes. Check status once after a few minutes, not repeatedly, because each get_status call can issue a new Okta code and kill the previous link.
+- A bare `deploy_failed` usually works on a second try. Retry once before debugging. If the status is queued_for_review, Christie (as owner) has to click Approve in a Slack DM from the deploy platform. Tell me and don't retry.
+- When it's live, run sheet_status. If it says needs_reconnect, run connect_sheet and I'll sign in with a Google account that can open the sheet. Then open the live page and check the header says "Data: live from the Google Sheet" (not "built into this page"), and that my change shows.
+- If a deploy breaks the page: https://dashboard-directory.dashboard.xero.dev > the app > Manage > Show versions > Restore.
+
+What I want to do first: <describe the change, or write "just finish setup and stop">
 ```
 
 ## Things people commonly ask for
 
-- Add a new team member, or remove someone who has left
-- Add or correct someone's leave on the OOO tab
-- Write summaries for newly measured requests on Request Cycle Time
-- Change which Asana portfolio, project or field a tab reads from
-- Add a new tab
+- Add a card, tab or column to the page (a structural change: needs a rebuild and a redeploy)
+- Change how a number is worked out on the page (`src/capacityMath.js`, `src/sheetAdapter.js`, `brand/workflow.js`)
+- Add or remove someone from the dashboard: edit the sheet's `People` tab. No deploy.
+- Add someone's leave: the sheet's `OOO_Manual` tab. No deploy.
+- Change what an agent copies from Asana: edit its prompt file in this repo, then ask Christie to paste it into Glean
 
 ## Before your first deploy
 
-Ask Christie to add you as a maintainer of the `xcf-capacity-report` app. Deploys are refused
-for anyone who isn't one.
+Ask Christie to add you as a maintainer of the `xcf-workflow` app (team `design`). Deploys are refused for anyone who
+isn't one. Maintainers can deploy and reconnect the sheet; only the owner can archive or transfer the app.
