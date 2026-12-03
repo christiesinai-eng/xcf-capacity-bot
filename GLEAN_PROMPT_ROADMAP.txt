@@ -96,7 +96,8 @@ from the note lines only:
 - roadmap_url and roadmap_name = that item's url and name; subtask = the bar name;
 - start_date = the start in the note, due_date = the due in the note (blank when the note has a dash).
 - A bar with no dates at all still gets its row, with both dates blank. Never leave an item out because its bars are empty
-  (on 4 Dec XCFP-852 was left out this way). Only an item whose ITEM note line has no bar names has no rows.
+  (on 4 Dec XCFP-852, whose three bars have no dates, had no rows at all). Only an item whose ITEM note line has no bar
+  names has no rows.
 ROW COUNT, before you write anything: add up the bar names across ALL the ITEM note lines and write the total down as
 EXPECTED ROWS. The list you write must have exactly that many rows: each bar of each item ONCE, and all the rows of an item
 together in one block. If the list has a different number of rows, or the same roadmap_url and subtask twice, you have
