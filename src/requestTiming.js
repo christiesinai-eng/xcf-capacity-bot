@@ -24,7 +24,14 @@ const EXCLUDED_NAME_PATTERNS = [
   /(^|\|)\s*sprint\s*\|\s*\d/i,        // "Sprint | 7th - 11th Sep"
   /studio bau\s*[-\u2013\u2014]\s*sprints/i, // "Studio BAU - Sprints and project management" (hyphen or en dash)
 ];
-const isExcludedName = (name) => EXCLUDED_NAME_PATTERNS.some(rx => rx.test(name || ''));
+// A bucket that was converted to a project keeps the "[Converted to project] " prefix on the task
+// ("[Converted to project] Sprint | 14th - 18th Dec"), so the patterns are tested on the name without it.
+// Six converted Sprint buckets were being counted as requests (each a 0.2 hour "measured" wait) until 6 Dec 2026.
+const CONVERTED_PREFIX = /^\[Converted to project\]\s*/;
+const isExcludedName = (name) => {
+  const bare = (name || '').replace(CONVERTED_PREFIX, '');
+  return EXCLUDED_NAME_PATTERNS.some(rx => rx.test(bare));
+};
 const XCF_CODE_FIELD_GID = '1213726159416934';   // "XCF" text field, e.g. XCF-18696
 const PODS_FIELD_GID = '1211165589636938';       // PODS (XCF)
 const REQUESTER_FIELD_GID = '1218344624492289';  // Requester (XCF)
@@ -378,4 +385,4 @@ async function buildRequestsData() {
   return rows;
 }
 
-module.exports = { buildRequestsData };
+module.exports = { buildRequestsData, isExcludedName };
