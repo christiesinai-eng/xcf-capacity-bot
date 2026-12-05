@@ -244,7 +244,7 @@ const MISSING_EXCLUDED_MEMBERS = [
 ];
 
 const EXCLUDED_PROJECTS = [
-  'XCF: Leave calendar (NOW USE THE NEW WAY)!',
+  'XCF: Leave calendar (NOW USE THE NEW WAY)',
   'XCF: AI Usage (Roadmap Projects & Micro/BAU tasks',
   'XCF: Cost per asset + Asset counter (Roadmap Projects & Micro/BAU tasks)',
 ];
@@ -346,7 +346,7 @@ async function buildMemberData() {
       const allProjectNames = t.memberships?.map(m => m.project?.name).filter(Boolean) ?? [];
 
       // Detect OOO: check ALL memberships for the leave calendar
-      if (allProjectNames.includes('XCF: Leave calendar (NOW USE THE NEW WAY)!') &&
+      if (allProjectNames.some(n => n.startsWith('XCF: Leave calendar (NOW USE THE NEW WAY)')) &&
           t.name && t.name.toUpperCase().includes('OOO') && dueDate) {
         const oooStart = new Date((startDate || dueDate) + 'T00:00:00');
         const oooEnd = new Date(dueDate + 'T00:00:00');

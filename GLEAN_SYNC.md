@@ -73,7 +73,7 @@ start_on, parent, created_by, every project the task belongs to, and its custom 
 1. Skip it if its name contains "placeholder" (any case) UNLESS the name also contains a request or project code
    such as XCF-12345, XCFP-123 or XCFT-123.
 2. Project names = every project the task belongs to. A name qualifies if it starts with X, 8 or 9 (any case) and
-   does not start with any of: "XCF: Leave calendar (NOW USE THE NEW WAY)!",
+   does not start with any of: "XCF: Leave calendar (NOW USE THE NEW WAY)",
    "XCF: AI Usage (Roadmap Projects & Micro/BAU tasks",
    "XCF: Cost per asset + Asset counter (Roadmap Projects & Micro/BAU tasks)".
    If the task belongs to at least one project but none qualify, skip it. project = the first qualifying name, or
