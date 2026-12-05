@@ -185,7 +185,10 @@ Columns: name | pod | start_date | end_date | source | no_leave_booked
 Write and read back Glean_OOO the same way as in phase 5.
 
 STAMP (the last step before the report; only after EVERY read-back above has passed)
-Read column A of the Sync_Log tab and find the row whose column A is exactly tasks_at. Write the current UTC time, as plain
+Read the range A1:B30 of the Sync_Log tab in ONE read (give that exact range, not just "column A") and find the row whose
+column A is exactly tasks_at (it is normally row 8, so cell B8; the rows tasks_at ... pm_updates_at are next to each other).
+If you cannot find it, read A1:B60 once more before you decide it is missing (other agents have said "stamp row missing"
+when it was there, so a short or cut-off read is the likely cause). Write the current UTC time, as plain
 text in the form YYYY-MM-DDTHH:MM:SSZ (for example 2026-11-23T20:05:00Z), to column B of that row only, with the value
 input option RAW. Never append a row and never change any other cell of Sync_Log. Do not stamp if anything failed, a tab
 was left unwritten or the run is PARTIAL in a way that left a tab unchanged: a missing or old stamp is how the dashboard
