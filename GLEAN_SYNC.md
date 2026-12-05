@@ -25,7 +25,7 @@ schedules, are the owner's decision.
 | PM | `GLEAN_PROMPT_PM.txt` | `Glean_PM_Projects`, `Glean_PM_Tasks`, `Glean_Scope_Creep` | Exact (165 / 35 / 1 rows). |
 | Regional | `GLEAN_PROMPT_REGIONAL.txt` | `Glean_Regional_Raw` (agent), then `Glean_Regional`, `Glean_Regional_Panels`, `Glean_Regional_Unrecognised`, `Glean_Regional_Meta` (formulas) | The raw tab equals Asana (547 rows; 3 differ only in trailing spaces). The four formula tabs equal the build (171 / 12 / 16 / 13 rows). |
 | Requests | `GLEAN_PROMPT_REQUESTS.txt` | `Glean_Requests` (the agent writes columns A to P; Q to U are formulas), `Glean_Request_Timing_Cache` (memory: projects whose start date is known) | 527 rows, 215 matched. Every column equals the build except `comment_count`, which differs by design: the sheet counts from the comments tab and agrees with it for all 215. It looks up at most 60 projects per run. |
-| Comments | `GLEAN_PROMPT_COMMENTS.txt` | `Glean_Request_Comments_Raw` and `Glean_Request_Comments_Checked` (agent), then `Glean_Request_Comments` (formula: cleans the text and removes links) | Equals Asana: 214 matched requests read, none left, 1003 of 1004 raw comments identical. The one exception is a stale row for XCF-18418, a converted request whose project no longer exists; the agent only checks matched requests and never deletes rows, so it stays. It reads at most 25 requests per run and re-reads each every 7 days. |
+| Comments | `GLEAN_PROMPT_COMMENTS.txt` | `Glean_Request_Comments_Raw` and `Glean_Request_Comments_Checked` (agent), then `Glean_Request_Comments` (formula: cleans the text and removes links) | Equals Asana: 214 matched requests read, none left, 1003 of 1004 raw comments identical. The one exception is a stale row for XCF-18418, a converted request whose project no longer exists; the agent only checks matched requests and never deletes rows, so it stays. It reads at most 25 requests per run. An open request is re-read once its last read is more than 7 days old, but with about 232 open requests and 25 reads a day a full pass takes about 9 days, so in practice each is re-read every 8 to 10 days (raise BUDGET in the prompt for a true 7-day cycle). Complete and Cancelled requests are re-read once their last read is more than 30 days old. It only ever adds rows, so a comment edited in Asana after it was copied keeps its old text until someone corrects that cell by hand. |
 | PM updates (Slack) | `ROUTINE_PM_UPDATES.txt` | `Glean_PM_Updates_Raw` (the routine copies), then `Glean_PM_Updates` (formula: weeks cut on New Zealand days, DST-aware; `posted_at` stays UTC for the page; column F `posted_nz` is a readable NZ time; links removed) | Not a Glean agent: a Claude cloud routine (`trig_01TK7XNtUcNLDzJcDgKGwV55`, daily 06:30 NZ, Slack and Google Sheets connectors only). The sheet equals Slack: 69 of 69 messages. It copies at most 12 new messages per run, oldest first. A 12 Nov test run read only column A and succeeded in 15 seconds. The "Files:" line removal is unproven until a message with an attachment is posted. |
 
 `GLEAN_PROMPT_PM_UPDATES.txt` is the earlier Glean version of the Slack copy job. It was abandoned in favour of the
@@ -95,6 +95,16 @@ It copies each matched request's comments exactly, one request at a time, and th
 two matched requests (XCF-20017 and XCF-20042) had not been read yet. 12 Nov: it read both (no comments on either) and
 reported 214 matched, none left. Against live Asana: 1003 of 1004 raw comments identical, the formula tab right on the
 sheet's own text for 1004 of 1004 rows, and `comment_count` agreeing with the clean tab for every request.
+6 Dec: checked the agent against live Asana for all 256 matched requests and fixed three faults. (1) The 06:15 NZ run on 6 Dec
+wrote its `checked_at` as the Auckland clock with a Z on the end (`2026-12-06T06:15:18.000Z`) instead of UTC
+(`2026-12-05T17:15:18.000Z`) for 25 requests, so they looked 13 hours in the future and their next read was delayed by about a
+day. The 25 cells were corrected by hand, and the prompt now has a CLOCK CHECK in phase 0 (UTC is 13 hours behind Auckland in
+summer, 12 in winter). (2) Complete and Cancelled requests were never re-read, so XCF-20340 missed a comment on 17 Nov; the
+prompt now re-reads them once their last read is more than 30 days old (`CLOSED_REFRESH_DAYS`). The first closed re-reads fall
+due from about 10 Dec (their last read was 8 to 9 Nov) and, being the oldest, go first, which takes up to one day's budget once. (3) One comment edited after it was copied
+(XCF-19087, 17 Nov) kept its old text; that one cell was corrected by hand. The agent cannot do this itself, because it never
+changes a row that is already there. Not faults: seven open requests that looked stale will catch up when due, and the re-read
+cycle of 8 to 10 days comes from the 25-a-day budget, not from a bug.
 
 **Tasks, 12 Nov.** The first run stopped at its own read-back and left `Glean_Overdue_Tasks` and `Glean_OOO` unwritten.
 Cause: someone had created a task in Asana with no title (XCF-20095), so its task name cell was correctly empty, and the

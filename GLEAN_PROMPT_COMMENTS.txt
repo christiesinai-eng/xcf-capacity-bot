@@ -42,7 +42,19 @@ HOW TO WORK (read this first)
 PHASE 0 - SET UP
 - today = today's date in the Pacific/Auckland timezone (YYYY-MM-DD), now = the current UTC date-time in the form
   2026-11-09T07:33:40.000Z.
-- BUDGET = 25: the most requests you read in one run. REFRESH_DAYS = 7.
+- CLOCK CHECK (do this before anything else uses now). The Z on the end of now means UTC, NOT Auckland time. Auckland is AHEAD of
+  UTC: by 13 hours from the last Sunday of September to the first Sunday of April (NZDT, so all of December and January), and by 12
+  hours the rest of the year (NZST). So now is always 12 or 13 hours BEHIND the Auckland clock, and at 06:15 in Auckland it is
+  still the PREVIOUS day in UTC. Write one line: CLOCK ¦ Auckland <date time> ¦ offset <13 or 12> ¦ now (UTC) <now>. Then check
+  that now equals the Auckland date-time minus that offset, to the minute. Example: at 06:15 on 6 December 2026 in Auckland, now is
+  2026-12-05T17:15:18.000Z. The value 2026-12-06T06:15:18.000Z is WRONG: it is the Auckland clock with a Z put on the end. On 6
+  December a run did exactly that, wrote it as checked_at for 25 requests, and so made those requests look as if they had been read
+  13 hours in the future, which held back their next read by about a day. If the two do not agree, work out now again as the
+  Auckland date-time minus the offset and use that. If you cannot get a reliable current time at all, stop: STATUS = FAILED (phase
+  0, clock). Use this one now for every checked_at you write and for the stamp.
+- BUDGET = 25: the most requests you read in one run. REFRESH_DAYS = 7 (requests that are still open). CLOSED_REFRESH_DAYS = 30
+  (requests whose status is Complete or Cancelled: they rarely get comments, but a late one does happen, so they are read again
+  only when their last read is more than 30 days old).
 - Read the tab Glean_Request_Comments_Worklist in ONE read, range A1:K400. It is made by formulas, so what it shows is current.
   Row 1 is the header. From row 2 down, columns A to H hold ONE ROW FOR EVERY MATCHED REQUEST, in the order of the request list:
   A gid | B code (for example XCF-18696) | C last_checked (when this request's comments were last read, blank if never) |
@@ -57,10 +69,13 @@ PHASE 0 - SET UP
 PHASE 1 - WHICH REQUESTS TO READ NOW
 Make the TO DO list from the Worklist rows, in this order:
  a. every row whose never_read is TRUE, in the order of the Worklist;
- b. then every row whose never_read is FALSE, whose age_days is MORE than REFRESH_DAYS, and whose status (column H) is not Complete
-    and not Cancelled, the oldest last_checked first (rows with the same last_checked keep their Worklist order).
-Write down how many requests are in (a) and in (b). Take the first BUDGET requests of the list as TODAY'S REQUESTS. Write down how
-many are left over. Then write TODAY'S REQUESTS as a list, one line each, straight from the Worklist, before you read anything:
+ b. then every row whose never_read is FALSE and that is due for a refresh, as ONE list, the oldest last_checked first (rows with
+    the same last_checked keep their Worklist order). A row is due when
+      - its status (column H) is NOT Complete and NOT Cancelled and its age_days is MORE than REFRESH_DAYS, or
+      - its status (column H) IS Complete or Cancelled and its age_days is MORE than CLOSED_REFRESH_DAYS.
+    Complete and Cancelled requests are not left out: they just wait longer between reads.
+Write down how many requests are in (a) and in (b), and how many of (b) are Complete or Cancelled. Take the first BUDGET requests of
+the list as TODAY'S REQUESTS. Write down how many are left over. Then write TODAY'S REQUESTS as a list, one line each, straight from the Worklist, before you read anything:
 "<code> | <gid> | never_read | age_days | raw_rows | last_posted_at". Keep these lines: phase 2 uses raw_rows and last_posted_at from
 them and from nothing else. If TODAY'S REQUESTS is empty there is nothing to read: skip phase 2, go to phase 3 and then the stamp,
 and report STATUS: COMPLETE (nothing left to read).
@@ -123,8 +138,8 @@ For each of TODAY'S REQUESTS, in order:
     were finished AND passed the check in step 5 before the one that failed), add one row to Glean_Request_Comments_Checked for
     each such request finished since the last time. Never add one for a request whose rows failed the check, or whose rows you
     did not check (a request with no new rows has nothing to check and counts as passed). The columns are: A request_gid |
-    B checked_at = the exact "now" you wrote down in phase 0, copied as it is (never rounded, never a time you made up; the same
-    value for all of them) | C comments = n from its DONE line (a number). Add them below the last used row the same way as the comments (append action, or the values update action
+    B checked_at = the exact "now" you wrote down in phase 0 after the CLOCK CHECK (UTC, never the Auckland clock with a Z on the
+    end), copied as it is (never rounded, never a time you made up; the same value for all of them) | C comments = n from its DONE line (a number). Add them below the last used row the same way as the comments (append action, or the values update action
     at A{CHECKED_NEXT}:C{...} where CHECKED_NEXT is the first empty row: CHECKED_ROWS + 2 at the start of the run), RAW again, each
     row sent once, and never touch the rows already there. Do this even when a request had no comments (a row with 0): that is how
     the next run knows the request has been read.
@@ -151,7 +166,8 @@ If a check fails, say so in the report and stop. Do not try to repair rows yours
 
 STAMP (the last step before the report; only after EVERY read-back above has passed)
 Add ONE row to the tab Glean_Request_Comments_Stamp with the Google Sheets append action. Column A is the only column: the current
-UTC time, as plain text in the form YYYY-MM-DDTHH:MM:SSZ (for example 2026-11-23T20:05:00Z), with the value input option RAW. Send
+UTC time (the same clock as now in phase 0, so it passes the same CLOCK CHECK: 12 or 13 hours behind Auckland, and a few minutes
+after now), as plain text in the form YYYY-MM-DDTHH:MM:SSZ (for example 2026-11-23T20:05:00Z), with the value input option RAW. Send
 it once. Never change or delete a row that is already in that tab, and never write to Sync_Log: the sheet turns the newest row of the
 Stamp tab into the dashboard's comments_at by itself. Do not stamp if anything failed, a tab was left unwritten or the run is
 PARTIAL in a way that left a tab unchanged: a missing or old stamp is how the dashboard knows this agent has not finished a run. A
@@ -163,8 +179,9 @@ PHASE 4 - REPORT
 Reply with exactly these lines, then anything else that went wrong. Give every line even when the run stopped early: write "not
 reached" for anything you did not get to.
 STATUS: COMPLETE (nothing left to read), PARTIAL (how many requests are left in the TO DO list) or FAILED (phase, reason)
-Date used (Auckland), and now.
-Matched requests (Worklist rows); never read before (a); due for a refresh (b); requests read this run; left over.
+Date used (Auckland), and now, and your CLOCK line (Auckland time, offset, now in UTC) with whether now had to be corrected.
+Matched requests (Worklist rows); never read before (a); due for a refresh (b) and how many of those are Complete or Cancelled;
+requests read this run; left over.
 Requests that had comments / that had none; comment stories found in total; new rows written to Glean_Request_Comments_Raw; Checked
 rows added.
 Requests that failed (give their codes, and say which of them were ZERO-WITH-ROWS). Requests whose PLAN line said MISMATCH (give the code, n, x and m for each).
