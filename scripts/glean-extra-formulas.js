@@ -104,6 +104,8 @@ const W_META = [
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 function stripUrls(text) {
   return (text || '')
+    // a link whose own label holds ">" (Slack shows "A > B"): that link closes at the end of its line
+    .replace(/<https?:[^|>]+\|([^\n<>]*>[^\n<]*)>([*_~]*)(\n|$)/g, '$1$2$3')
     .replace(/<https?:[^|>]+\|([^>]+)>/g, '$1')
     .replace(/<https?:[^>]+>/g, '')
     .replace(/https?:\/\/\S+/g, '');
@@ -129,7 +131,8 @@ function pmUpdatesFormula() {
     'wl,ARRAYFORMULA(TEXT(DATE(1970,1,1)+mon+4,"d mmm")),' +
     'sod,ARRAYFORMULA(MOD(sec,86400)),' +
     'pa,ARRAYFORMULA(TEXT(DATE(1970,1,1)+days,"yyyy-mm-dd")&"T"&TEXT(INT(sod/3600),"00")&":"&TEXT(INT(MOD(sod,3600)/60),"00")&":"&TEXT(MOD(sod,60),"00")&"."&TEXT(MOD(ms,1000),"000")&"Z"),' +
-    'cl,ARRAYFORMULA(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(tx,"<https?:[^|>]+\\|([^>]+)>","$1"),"<https?:[^>]+>",""),"https?://\\S+","")),' +
+    // first pass: a link whose label holds ">" (closes at the end of its line); then ordinary links, bare links, bare URLs
+    'cl,ARRAYFORMULA(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(REGEXREPLACE(tx,"<https?:[^|>]+\\|([^\\n<>]*>[^\\n<]*)>([*_~]*)(\\n|$)","$1$2$3"),"<https?:[^|>]+\\|([^>]+)>","$1"),"<https?:[^>]+>",""),"https?://\\S+","")),' +
     'IFERROR(SORT(FILTER(HSTACK(ws,wl,au,pa,cl),ok),1,FALSE,4,TRUE),""))';
 }
 

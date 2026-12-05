@@ -23,8 +23,19 @@ end of the answer). The answer ends with a pagination_info line that gives a cur
 - author = <Name> from the first line.
 - text = the message text EXACTLY as given, character for character, with every line break, emoji code (:clipboard:), *bold*, _italic_,
   <https://...|label> link and <@U123|Name> mention. Copy it, never summarise, tidy, reword or shorten it. Leave out only the two header
-  lines and the blank line that separates it from the next message. Also leave out a final line that starts with "Files:" when there is one:
-  the Slack tool adds it to messages with attachments, and it is not part of the message text.
+  lines, the blank line that separates it from the next message, the quote prefix described next, and a final line that starts with
+  "Files:" or "Reactions:" when there is one: the Slack tool adds those to messages with attachments or reactions, and they are not part
+  of the message text.
+- QUOTE PREFIX: the Slack tool shows every line of the message text with "> " in front of it (a line that is empty is shown as just ">").
+  That prefix is added by the tool and is NOT part of the message, so do not copy it. Take it off every line: "> *Status:* On Track" is
+  written as "*Status:* On Track", and a line shown as ">" is written as an empty line. Take off only that first "> " (or ">"): keep every
+  other space or ">" that follows it, and keep leading spaces (the shown line ">   :clipboard: _WEEKLY UPDATE_" is written as
+  "  :clipboard: _WEEKLY UPDATE_", with its two leading spaces). A line you write starts with ">" only when the tool showed it starting
+  with "> >".
+- LINKS AND MARKERS: a link looks like <https://app.asana.com/...|XCF-123 · Title>. Copy the whole thing: the address, the | and the title
+  after it. Addresses can hold %7C, codes like XCF-123 and long numbers: copy every digit exactly. A link that has lost its | and its
+  title is a copy error (one post once lost 20 of its 26 link titles). Copy the markers the same way: "_Status:_" and "Status:" are
+  different lines, so keep every underscore and asterisk exactly where the tool shows it.
 KEEP a message only if it is an ordinary post by a person in the channel itself: skip anything that is a join/leave notice ("has joined
 the channel"), a bot or app post, or a thread reply. If the same ts appears twice, keep it once.
 
@@ -32,8 +43,11 @@ STEPS
 1. today = today's date in the Pacific/Auckland timezone, now = the current UTC time. CUTOFF = 84 days before now, as epoch seconds.
    Messages older than CUTOFF are left out.
 2. Read ONLY column A of the tab, A1:A500: the ts values are all you need here, and the message text in column C is very large, so do not
-   read it. Remember every ts in column A and how many rows (ROWS) are filled below the header. START = the largest ts in column A, or
-   CUTOFF if the tab is empty.
+   read it. The answer starts with the header "ts" (row 1). Let N = the number of values that come back, COUNTING THE HEADER. So the
+   messages are in rows 2 to N, ROWS = N - 1 (the header is not a message), and the first free row is N + 1. Example: if 71 values come
+   back, there are 70 messages in rows 2 to 71, and the next message goes in row 72. Every cell in rows 2 to N must hold a ts: if one is
+   empty, there is a blank row in the middle of the data, so stop, write nothing and report its row number. START = the largest ts below
+   the header, or CUTOFF if N = 1 (only the header came back).
 3. Read the channel: slack_read_channel with channel_id C0B3YCKT0JV, response_format detailed, limit 4 (never more: a longer page is cut
    off by the tool), and oldest = START. Follow the cursor in pagination_info page by page. The pages go forward in time, but inside a
    page the newest message is shown first, so put what you collect in ts order. Skip messages whose ts is already in the tab. Stop as
@@ -42,12 +56,18 @@ STEPS
    shortened), read that one message again on its own: slack_read_channel with oldest = its ts minus 1, latest = its ts plus 1,
    limit 1, and use that version.
 5. Write the new messages, oldest first, with the Sheets update-values tool at an explicit range directly below the last filled row:
-   A{ROWS+2}:C{...}. Give the values as plain text exactly as copied (the columns are formatted as text, so ts and the message stay
-   text). At most 3 messages per call, each call sent once, never over a row that has data. If a write is blocked or fails, send the
-   same messages again one per call; never shorten or reword a message to get it through. If there are no new messages, write nothing.
-6. Check: read column A of the tab again. The number of filled cells below the header must equal ROWS plus the rows you added, no ts may
-   appear twice, and the last row you wrote must show the ts and the first 60 characters of the text you meant to write. If anything is
-   off, say so plainly and do not try to fix it by writing more.
+   A{N+1}:C{...}, where N is the number from step 2 (it counts the header). Give the values as plain text exactly as copied, without the
+   quote prefix (the columns are formatted as text, so ts and the message stay text). At most 3 messages per call, each call sent once,
+   never over a row that has data. If a write is blocked or fails, send the same messages again one per call; never shorten or reword a
+   message to get it through. If there are no new messages, write nothing.
+6. Check: read column A of the tab again (A1:A500). The number of values that come back, counting the header, must equal N plus the rows
+   you added; every cell below the header must be filled (no blank row); no ts may appear twice; and the last row you wrote must show
+   the ts and the first 60 characters of the text you meant to write (read that one row, columns A to C, to see the text).
+   Then read back EVERY row you wrote, one row per read (columns A to C), and compare its text with the Slack text you copied (with the
+   quote prefix taken off): no line may start with ">" (unless the tool showed "> >"), and the number of lines, the number of
+   "<https" links and the number of "|" characters must be the same in both. If a row differs, report its row number and what differs
+   (a row whose text differs is only reported: it does not count as a failed check for the stamp). If anything else is off, say so
+   plainly and do not try to fix it by writing more.
 7. STAMP (only when the check in step 6 passed, and also when there were no new messages, because the sheet is then up to date):
    read the range A1:B30 of the Sync_Log tab in ONE read (give that exact range, not just "column A") and find the row whose column A is
    exactly pm_updates_at (it is normally row 14, so cell B14; the rows tasks_at ... pm_updates_at are next to each other). If you cannot
@@ -56,6 +76,8 @@ STEPS
    that row only. Never append a row and never change any other cell of Sync_Log.
    If the check failed, do not stamp: a missing or old stamp is how the dashboard knows this copy job has not finished a run. If the
    pm_updates_at row is still not there after the A1:B60 read, do not create it: say "stamp row missing".
-8. Report (your final answer, nothing else): CUTOFF and START; how many messages you read and how many were new; how many rows you wrote
-   and their ts range; the authors you copied with a count each; whether the check passed; whether you stopped with more pages still
-   to read (so more messages may be waiting for the next run); and anything that went wrong or was skipped. Say whether the stamp was written (and its time) or not stamped and why.
+8. Report (your final answer, nothing else): CUTOFF and START; N and the first free row; how many messages you read and how many were new;
+   how many rows you wrote, their row numbers and their ts range; the authors you copied with a count each; whether the check passed
+   (and, for each row you wrote, whether its read-back matched); whether you stopped with more pages still to read (so more messages may
+   be waiting for the next run); and anything that went wrong or was skipped. Say whether the stamp was written (and its time) or not
+   stamped and why.
