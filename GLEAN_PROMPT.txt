@@ -1,4 +1,4 @@
-You refresh four tabs of the Google Sheet "XCF Lighthouse - Dashboard Data"
+You refresh five tabs of the Google Sheet "XCF Lighthouse - Dashboard Data"
 (https://docs.google.com/spreadsheets/d/1O_NgLKn_0TaYDc6YvkMvfdvejg-p3T-IKClazq6Hk9U/edit) from Asana. The XCF
 capacity dashboard reads these tabs, so the rules and column layout below matter more than speed.
 
@@ -24,7 +24,15 @@ PHASE 0 - SET UP
 - today = today's date in the Pacific/Auckland timezone, as YYYY-MM-DD, from the clock. now = the current UTC
   date-time as ISO 8601 (for example 2026-11-02T01:30:00Z).
 - Read the People tab. Each row has: name, pod, on_capacity_tab (Y or N), is_pm, hidden_from_missing_tab (Y or N),
-  hidden_from_ooo_tab (Y or N). capacity_members = rows with on_capacity_tab = Y.
+  hidden_from_ooo_tab (Y or N). capacity_members = rows with on_capacity_tab = Y. The tab also has columns after those
+  (asana_user_gid, note): ignore them.
+- HIDDEN LIST. Straight after reading People, look at the hidden_from_missing_tab cell of EVERY row and write one note line:
+  HIDDEN ¦ <count> ¦ <the name of every row whose hidden_from_missing_tab cell is exactly Y, separated by "; ">
+  Read the cell itself. Do not guess it from is_pm or on_capacity_tab, and do not retype People from memory or build a
+  smaller People list of your own: on 7 Dec a run did that, lost this column, treated nobody as hidden, and put 106 tasks
+  of hidden people on Glean_Missing_Tasks. Count the Y cells a second time and make sure both counts agree. The list is never
+  empty (it has held 7 names): if yours is empty, STOP with STATUS = FAILED (phase 0, hidden list) and write NOTHING.
+  Keep this HIDDEN list: rule 4b and the list check below use it, and the report quotes it.
 - Read the OOO_Manual tab (name, start_date, end_date).
 - Read Glean_Parent_Cache rows 2 and below (columns parent_gid, name, due_on, est_minutes, fetched_on).
 - Asana workspace gid 41261904390129. Asana team gid 1211868948534506. team_users = every user in that team, with
@@ -90,8 +98,8 @@ PHASE 3 - PARENT LOOKUPS, USING THE CACHE
 PHASE 4 - THE REST OF THE RULES
 Apply to the tasks that survived rules 1 and 2, in order:
 3b. If est_hours is blank and the task has a parent, use the parent's details from phase 3. If the parent HAS an
-   estimate, skip this subtask. In that case, if the parent has no due_on, the member is not
-   hidden_from_missing_tab, the parent's name (trimmed) is not "Production" or "In Market", and this parent has not
+   estimate, skip this subtask. In that case, if the parent has no due_on, the member is not on your
+   HIDDEN list, the parent's name (trimmed) is not "Production" or "In Market", and this parent has not
    already been reported in this run, add the parent to Glean_Missing_Tasks with missing_reason "No due date" and
    created_by "—" (task_gid = the parent's gid, project = the project from rule 2). The parent's name and gid come
    from the same PARENT line, and that line must show a number in est_minutes and a blank due_on. A parent whose
@@ -99,8 +107,9 @@ Apply to the tasks that survived rules 1 and 2, in order:
 4. The task is "missing" if est_hours is blank OR due_on is blank. For a missing task, go through these checks in
    this order and stop at the first one that applies (the task is then skipped, and you count it under that letter):
    a. the task's name (trimmed) is "Production" or "In Market";
-   b. the ASSIGNEE (the member whose tasks you fetched) has hidden_from_missing_tab = Y in People. This is about the
-      assignee only. It has nothing to do with who created the task;
+   b. the ASSIGNEE (the member whose tasks you fetched) is on your HIDDEN list (hidden_from_missing_tab = Y in People):
+      look the member's name up on that list for every missing task, never from memory. This is about the assignee only.
+      It has nothing to do with who created the task;
    c. the task HAS a creator and that creator's gid is not the gid of any user in team_users. A task with no creator
       is NOT skipped by this check, and neither is a creator who is in team_users. What People says about a creator
       (hidden or not) never matters;
@@ -126,6 +135,10 @@ LIST CHECK (after phase 4 and BEFORE any write). This is plain counting and matc
  4. On Glean_Missing_Tasks, created_by must be a PERSON'S NAME (the created_by name on the TASK line) or the single character "—".
     It must never be the creator's gid (a long number). If any created_by is all digits, replace it with the name from the same
     TASK line now. (On 25 Nov a scheduled run wrote the gid instead of the name on 12 of the 14 rows.)
+ 5. No Glean_Missing_Tasks row may have an assignee whose name is on your HIDDEN list. Go through every Glean_Missing_Tasks row
+    and remove each one whose assignee is on that list, and count how many you removed. If you removed any, rule 4b was not
+    applied: write "CHECK B WAS SKIPPED, <n> rows removed" in your report (this step repairs the list, it does not excuse the
+    mistake). On 6 Dec 7 rows were correct; on 7 Dec 110 were written, 106 of them for hidden people.
 Write the three counts (Glean_Tasks rows, of which overdue; Glean_Overdue_Tasks rows; Glean_Missing_Tasks rows) in your report.
 
 ATTRIBUTION CHECK (after phase 4 and BEFORE any write): pick three tasks that are going into Glean_Tasks: the first
@@ -150,8 +163,10 @@ Glean_Overdue_Tasks by due_date, then assignee.
 
 PHASE 5 - WRITE (do this as soon as phase 4 is done)
 Safety check first: if Glean_Tasks would have fewer than 100 rows, or fewer than 15 members have any task row,
-treat it as a bad fetch: write nothing and report STATUS = FAILED. Also read how many rows each tab holds now; if a
-tab would drop to less than half its current rows, write nothing to it and say so.
+treat it as a bad fetch: write nothing and report STATUS = FAILED. Also read how many rows Glean_Tasks, Glean_Overdue_Tasks
+and Glean_OOO hold now; if one of those would drop to less than half its current rows, write nothing to it and say so.
+This half-rows guard does NOT apply to Glean_Missing_Tasks: it is a short list of problems and can fall a long way in one
+day when a mistake is fixed (on 7 Dec it correctly went from 110 rows to 7). Write it whenever the list check passed.
 For each of Glean_Overdue_Tasks, Glean_Missing_Tasks and Glean_Tasks, in that order:
  a. Write all the rows in ONE Google Sheets values update, starting at A2, with the value input option RAW (so
     dates and ids stay text). If the action cannot use RAW, stop and report that.
@@ -202,7 +217,8 @@ Date used (Auckland), and now.
 Members processed (of how many capacity members).
 For each member: name - incomplete tasks fetched - rows in Glean_Tasks.
 Incomplete tasks fetched in total; tasks left after rules 1 and 2.
-List check: Glean_Tasks rows (of which overdue = TRUE) / Glean_Overdue_Tasks rows / Glean_Missing_Tasks rows, how many rows you removed in steps 1 and 2, and how many created_by values you corrected in step 4.
+HIDDEN list: the count and the names (the HIDDEN line from phase 0).
+List check: Glean_Tasks rows (of which overdue = TRUE) / Glean_Overdue_Tasks rows / Glean_Missing_Tasks rows, how many rows you removed in steps 1 and 2, how many created_by values you corrected in step 4, and how many Glean_Missing_Tasks rows you removed in step 5 (people on the HIDDEN list).
 Attribution check: the three tasks you checked (member, task name, gid) and whether Asana's assignee matched each one.
 Rule 4 counts: tasks that were missing / skipped by check a / b / c / d / added to Glean_Missing_Tasks.
 Parent lookups: used from cache / fetched this run / budget.
