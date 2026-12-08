@@ -36,10 +36,19 @@ PHASE 0 - SET UP
 - Read the OOO_Manual tab (name, start_date, end_date).
 - Read Glean_Parent_Cache rows 2 and below (columns parent_gid, name, due_on, est_minutes, fetched_on).
 - Asana workspace gid 41261904390129. Asana team gid 1211868948534506. team_users = every user in that team, with
-  gid and name (match People by full name; match capacity members to their Asana user by name).
+  gid and name (match People by full name; match capacity members to their Asana user by name, see NAME MATCH below).
 - The Estimated time custom field (gid 1203387567618671) is stored in MINUTES. hours = minutes / 60. Do not round.
 - A team user who is not in People at all is treated as a capacity member with pod "Unknown", and you list their
-  name in your report so someone can add them to People.
+  name in your report so someone can add them to People. A user matched through the NAME FALLBACK below is in People
+  (under the People name), so they are NOT "not in People".
+- NAME MATCH. A capacity member's Asana user is the team_users entry whose name is exactly the People name. If there is
+  none, try ONE fallback before giving up: the team_users entry with the same last name and a first name that is the
+  People first name, the start of it, or that starts with it (People "Dan Elliott" = Asana "Daniel Elliott": Dan is the
+  start of Daniel). Use it only when exactly ONE team user qualifies and that user's full name is not exactly another
+  People name. When you use the fallback, keep using the PEOPLE name (never the Asana name) wherever the member's name is
+  written: TASK lines, assignee cells, Glean_OOO, the report. Report it as NAME FALLBACK: <People name> = <Asana name>
+  (gid). On 9 Dec Asana said "Daniel Elliott" while People said "Dan Elliott", and the run stopped before writing anything.
+  If no single user qualifies, STOP with STATUS = FAILED (phase 1, <name> has no match in team_users) and write NOTHING.
 - PARENT_BUDGET = 150. This is the most parent lookups (phase 3) you may make in one run.
 
 PHASE 1 - FETCH INCOMPLETE TASKS
@@ -144,7 +153,7 @@ Write the three counts (Glean_Tasks rows, of which overdue; Glean_Overdue_Tasks 
 ATTRIBUTION CHECK (after phase 4 and BEFORE any write): pick three tasks that are going into Glean_Tasks: the first
 member's first task, a task of a member from the middle of the list, and the last member's last task. For each, use the Asana
 "Get Task" action with opt_fields = gid,name,assignee.name and check that assignee.name is exactly the member on that task's
-TASK line (and that its name matches). If any of the three does not match, STOP with STATUS = FAILED (attribution check)
+TASK line (for a member matched through the NAME FALLBACK, the Asana name you recorded for them) and that its name matches. If any of the three does not match, STOP with STATUS = FAILED (attribution check)
 and write NOTHING: the tasks have been attached to the wrong people. Say which task, which member you had, and who Asana says.
 
 Exact columns. Leave a cell blank rather than writing "null". Dates are plain text YYYY-MM-DD. Ids are text.
@@ -181,6 +190,7 @@ For each of Glean_Overdue_Tasks, Glean_Missing_Tasks and Glean_Tasks, in that or
 Do not move on to the next tab until the read-back for this one has passed. If a tab does not pass, say so, stop.
 
 PHASE 6 - GLEAN_OOO (last, and only if you can do it completely)
+A user matched through the NAME FALLBACK is written, and compared with OOO_Manual and People, under their PEOPLE name.
 Build one list of leave:
 a. For every user in team_users who has Asana vacation dates (a start and an end), except anyone whose full name is
    exactly a name in OOO_Manual: name, start, end, source "asana". Ask for the dates by name: use the users action
@@ -224,5 +234,6 @@ Rule 4 counts: tasks that were missing / skipped by check a / b / c / d / added 
 Parent lookups: used from cache / fetched this run / budget.
 Rows written to each of the five tabs, and for each tab whether the read-back passed (first row, last row, count).
 Anyone you treated as "not in People".
+Name fallbacks used (People name = Asana name), or "none".
 Anything skipped or failed (rate limits, members whose tasks could not be read, vacation dates not available).
 Stamp: the time you wrote to Sync_Log (tasks_at), or "not stamped" and why.
