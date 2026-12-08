@@ -182,7 +182,7 @@ test('the build keeps a project completed on a UTC day just outside a quarter, a
   const item = (completedAt) => ({ gid: '1', name: 'XCF-1 | Thing', completed: true, completed_at: completedAt, owner: { name: 'Pat' },
     current_status_update: { status_type: 'complete' }, custom_fields: [
     { gid: '1211986892220398', enum_value: { name: 'Complete' } }, { gid: '1217575429570978', enum_value: { name: 'Micro (BAU)' } },
-    { gid: '1212213385632145', number_value: 4 }, { gid: '1213486033990545', multi_enum_values: [{ name: 'UK' }] }] });
+    { gid: '1221273579090923', number_value: 4 }, { gid: '1213486033990545', multi_enum_values: [{ name: 'UK' }] }] });
   const r = rowFromItem(item('2026-06-30T12:30:00.000Z'));          // 1 Jul 00:30 in Auckland: a Q2 delivery
   assert.equal(r.name, 'XCF-1 | Thing');
   assert.deepEqual([r.type, r.assets, r.regMicro, r.regRoadmap, r.status, r.update, r.owner], ['Micro (BAU)', 4, ['UK'], [], 'Complete', 'complete', 'Pat']);
@@ -195,7 +195,7 @@ test('the build keeps a project completed on a UTC day just outside a quarter, a
   assert.equal(rowFromItem(open), null, 'only a completed (closed) project counts, whatever its Status (XCF) says');
   const flagOnly = item('2026-08-01T00:00:00.000Z'); flagOnly.custom_fields[0].enum_value.name = 'In Progress';
   assert.notEqual(rowFromItem(flagOnly), null, 'closed counts even when Status (XCF) was left on In Progress');
-  const noCount = item('2026-08-01T00:00:00.000Z'); noCount.custom_fields = noCount.custom_fields.filter((f) => f.gid !== '1212213385632145');
+  const noCount = item('2026-08-01T00:00:00.000Z'); noCount.custom_fields = noCount.custom_fields.filter((f) => f.gid !== '1221273579090923');
   assert.equal(rowFromItem(noCount).assets, null, 'a missing count stays empty, never 0');
   const bare = { gid: '2', name: 'X', completed: true, completed_at: '2026-08-01T00:00:00.000Z', custom_fields: item('x').custom_fields };
   assert.deepEqual([rowFromItem(bare).update, rowFromItem(bare).owner], ['', ''], 'no status update or owner is empty');

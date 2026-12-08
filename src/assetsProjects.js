@@ -17,7 +17,7 @@ const PORTFOLIO_GID = '1217210785824637'; // XCF | Projects
 const F = {
   status: '1211986892220398',   // Status (XCF)
   type: '1217575429570978',     // Project type (XCF)
-  assets: '1212213385632145',   // Asset count (XCF), a number
+  assets: '1221273579090923',   // Asset count project roll up (XCF), a number: total assets across the project (replaced Asset count (XCF), 1212213385632145, on 8 Dec 2026)
   regMicro: '1213486033990545', // Regions (XCF), used for Micro (BAU) and XCF initiative
   regRoadmap: '1212086752729219', // Applicable Regions, used for Roadmap
 };

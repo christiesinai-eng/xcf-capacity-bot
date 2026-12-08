@@ -10,7 +10,7 @@
 //               without being delivered. It is left out of every number (and said so in the notes).
 //   Quarters  : FY27 Q2 (1 Jul to 30 Sep 2026) and FY27 Q3 (1 Oct to 31 Dec 2026) only. "Overall" is the two together.
 //   Which     : Project type Micro (BAU), Roadmap or XCF initiative. Projects with no Project type are not counted.
-//   Assets    : the number in Asset count (XCF) on the project. A delivered project with a BLANK count adds no assets; it is
+//   Assets    : the number in Asset count project roll up (XCF) on the project (total assets across the project). A delivered project with a BLANK count adds no assets; it is
 //               still counted as a delivered project and listed, so the gap is visible and can be chased. A count of 0 is a
 //               count (the project made no assets): it adds nothing and is not listed as missing (30 Nov 2026).
 //   Region    : Micro (BAU) and XCF initiative use Regions (XCF); Roadmap uses Applicable Regions. When that field is empty the

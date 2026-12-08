@@ -88,8 +88,10 @@ PRJ ¦ <gid> ¦ <name> ¦ <project type> ¦ <completed_at> ¦ <asset count> ¦ <
 - name = the project's name exactly as Asana gives it (do not remove any prefix, do not shorten it).
 - project type = enum_value.name of field 1217575429570978.
 - completed_at = the item's completed_at exactly as Asana gives it (for example 2026-10-28T03:12:44.123Z).
-- asset count = number_value of field 1212213385632145, as a plain number (for example 120 or 2.5). Leave it EMPTY when the
-  field is empty: never turn an empty count into 0.
+- asset count = number_value of field 1221273579090923 ("Asset count project roll up (XCF)", the total assets across the
+  project), as a plain number (for example 120 or 2.5). Do NOT use the older field "Asset count (XCF)" (1212213385632145).
+  A project whose roll-up is 0 gets 0. Leave it EMPTY only when the field has no number_value at all: never turn an empty
+  count into 0.
 - regions micro = the names in multi_enum_values of field 1213486033990545, in the order Asana gives them, joined with a
   semicolon and a space ("; "). regions roadmap = the same for field 1212086752729219. Copy BOTH region fields as they are:
   do not pick one of them for the project type.

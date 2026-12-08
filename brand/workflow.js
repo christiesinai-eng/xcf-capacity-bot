@@ -212,7 +212,7 @@
     }
 
     /* Assets delivered: real numbers. The data holds the completed projects in XCF | Projects (Micro BAU / Roadmap / XCF
-       initiative, completed in FY27 Q2 or Q3) with their Asset count, and AssetsMath, the same code the build uses, does the
+       initiative, completed in FY27 Q2 or Q3) with their Asset count project roll up, and AssetsMath, the same code the build uses, does the
        counting, so assets are counted when a project completes. Overall is Q2 plus Q3; the buttons flip to one quarter. */
     var AM = window.AssetsMath;
     var ASUM = AM.summarise(typeof ASSETS_DATA !== 'undefined' ? ASSETS_DATA : [], typeof ASSETS_ADJUSTMENTS !== 'undefined' ? ASSETS_ADJUSTMENTS : []);
@@ -901,7 +901,7 @@
       var meta = ASUM.meta || {};
       var how = [
         'Delivered means the project has been completed (closed) in XCF | Projects. Assets are counted when it completes, in the quarter it was completed in, by Auckland date, whatever day it started.',
-        'Assets are the number in Asset count (XCF) on the project. A completed project with a blank count adds no assets: ' + vO.noCount + ' of ' + nProj(vO.projects) + ' ' + (vO.noCount === 1 ? 'has' : 'have') + ' none and ' + (vO.noCount === 1 ? 'is' : 'are') + ' on the missing counts list. A count of 0 means the project made no assets, so it is not listed.',
+        'Assets are the number in Asset count project roll up (XCF) on the project, the total assets across it. A completed project with a blank count adds no assets: ' + vO.noCount + ' of ' + nProj(vO.projects) + ' ' + (vO.noCount === 1 ? 'has' : 'have') + ' none and ' + (vO.noCount === 1 ? 'is' : 'are') + ' on the missing counts list. A count of 0 means the project made no assets, so it is not listed.',
         'Only Micro (BAU), Roadmap and XCF initiative projects are counted. Projects with no Project type are not.',
         'Region comes from Regions (XCF) for Micro (BAU) and from Applicable Regions for Roadmap, and from the other one when that is empty. AU and NZ are shown separately; IM is every other named region; Global-tagged and no-region work are shown on their own.',
         'A project tagged to regions in more than one group (for example US and UK) is counted once, under Multiple regions, so the regions add up to the total. A project for both AU and NZ is in Multiple regions.',
@@ -917,7 +917,7 @@
           'One project can be most of a period, so it is worth seeing what is behind the total.') +
         sec('How this is counted', how) };
     };
-    /* The missing asset counts: completed projects with no Asset count that are still expected to have one, each linked to
+    /* The missing asset counts: completed projects with no Asset count project roll up that are still expected to have one, each linked to
        Asana, with its owner, so they can be chased and fixed at the source. */
     DET.assetsnocount = function () {
       var Q = AM.QUARTERS.map(function (q) { return q.key; }), vO = ASUM.views.overall;
@@ -933,7 +933,7 @@
           [vO.projects ? Math.round(vO.noCount / vO.projects * 100) + '%' : '0%', 'Of completed projects', 'var(--ink)']]) +
         sec('Projects to fill in', list.length ? segc('nocount', [['all', 'Overall']].concat(Q.map(function (k) { return [k, k]; }))) + table(['Project', 'Owner', 'Type', 'Completed', 'Quarter', 'Regions'], rows)
           : '<p class="note2">Every completed project has an asset count.</p>',
-          'Open the project in Asana and fill in Asset count (XCF), or enter 0 if it made no assets. It leaves this list, and any assets are counted, after the next daily refresh.' + older) };
+          'Open the project in Asana and fill in Asset count project roll up (XCF), or enter 0 if it made no assets. It leaves this list, and any assets are counted, after the next daily refresh.' + older) };
     };
     /* The projects tagged to more than one region group: they sit under Multiple regions on the card, and this shows which regions
        each one covers and links it to Asana. Worked out from the region tags the projects already have. */
