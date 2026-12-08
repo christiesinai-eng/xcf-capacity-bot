@@ -222,7 +222,7 @@
     function nProj(n) { return n + (n === 1 ? ' project' : ' projects'); }
     function assetsSpan(v) { return v.key === 'overall' ? 'across ' + AM.QUARTERS.map(function (q) { return q.key; }).join(' and ') : 'in ' + v.label; }
     function assetsLine(v) {
-      if (!v.assets) return 'No assets delivered ' + assetsSpan(v) + ' yet.' + (v.projects ? ' ' + nProj(v.projects) + (v.projects === 1 ? ' was' : ' were') + ' completed without an asset count.' : '');
+      if (!v.assets) return 'No assets delivered ' + assetsSpan(v) + ' yet.' + (v.projects ? ' ' + nProj(v.projects) + (v.projects === 1 ? ' was' : ' were') + ' completed with no assets.' : '');
       var lead = v.assets + (v.assets === 1 ? ' asset' : ' assets') + ' delivered ' + assetsSpan(v) + '. ';
       if (v.top.group === 'Global') return lead + 'Global-tagged work is the largest share, at ' + v.top.share + '% of the total.';
       if (v.top.group === 'No region') return lead + 'Work with no region is the largest share, at ' + v.top.share + '% of the total.';
@@ -230,8 +230,6 @@
     }
     function assetsNote(v, groupSum) {
       var bits = [];
-      if (v.noCount) bits.push(esc(v.noCount + ' of the ' + v.projects + ' completed ' + (v.projects === 1 ? 'project' : 'projects') + (v.noCount === 1 ? ' has' : ' have') + ' no asset count, so ' + (v.noCount === 1 ? 'it adds' : 'they add') + ' no assets.') +
-        ' <button class="link" type="button" data-more="assetsnocount" data-preset="' + (v.key === 'overall' ? 'all' : esc(v.key)) + '">See the missing counts</button>');
       if (v.noRegion) bits.push(esc(v.noRegion + ' of the ' + v.projects + ' completed ' + (v.projects === 1 ? 'project' : 'projects') + (v.noRegion === 1 ? ' has' : ' have') + ' no region, so ' + (v.noRegion === 1 ? 'it sits' : 'they sit') + ' under No region.') +
         ' <button class="link" type="button" data-more="assetsnoregion" data-preset="' + (v.key === 'overall' ? 'all' : esc(v.key)) + '">See the projects with no region</button>');
       var mu = v.groups.filter(function (x) { return x.group === 'Multiple'; })[0];
@@ -901,39 +899,21 @@
       var meta = ASUM.meta || {};
       var how = [
         'Delivered means the project has been completed (closed) in XCF | Projects. Assets are counted when it completes, in the quarter it was completed in, by Auckland date, whatever day it started.',
-        'Assets are the number in Asset count project roll up (XCF) on the project, the total assets across it. A completed project with a blank count adds no assets: ' + vO.noCount + ' of ' + nProj(vO.projects) + ' ' + (vO.noCount === 1 ? 'has' : 'have') + ' none and ' + (vO.noCount === 1 ? 'is' : 'are') + ' on the missing counts list. A count of 0 means the project made no assets, so it is not listed.',
+        'Assets are the number in Asset count project roll up (XCF) on the project, the total assets across it. A completed project with a count of 0 made no assets, so it adds nothing to the total but still counts as a completed project.',
         'Only Micro (BAU), Roadmap and XCF initiative projects are counted. Projects with no Project type are not.',
         'Region comes from Regions (XCF) for Micro (BAU) and from Applicable Regions for Roadmap, and from the other one when that is empty. AU and NZ are shown separately; IM is every other named region; Global-tagged and no-region work are shown on their own.',
         'A project tagged to regions in more than one group (for example US and UK) is counted once, under Multiple regions, so the regions add up to the total. A project for both AU and NZ is in Multiple regions.',
         'Cancelled projects are not counted: ' + (meta.cancelled || 0) + ' completed in these quarters had a Status (XCF) of Cancelled or a last status update of Dropped.',
-        'A short list kept by hand in the Assets_Adjustments tab of the data sheet ' + ((meta.excluded ? 'leaves out ' + nProj(meta.excluded) + ' that made no assets' : 'leaves out nothing yet') + (vO.ignored ? ' and stops ' + nProj(vO.ignored) + ' finished before asset counts began from being chased' : '')) + '.'
+        'A short list kept by hand in the Assets_Adjustments tab of the data sheet ' + ((meta.excluded ? 'leaves out ' + nProj(meta.excluded) + ' that made no assets' : 'leaves out nothing yet')) + '.'
       ].map(function (t) { return '<p class="note2">' + esc(t) + '</p>'; }).join('');
       return { t: 'Assets delivered', s: AM.QUARTERS.map(function (q) { return q.key; }).join(' and ') + ', from completed Micro BAU, Roadmap and XCF initiative projects.', h:
         stats([[vO.assets, 'Overall', 'var(--ink)'], [ASUM.views[Q[0]].assets, Q[0], 'var(--blue-ink)'], [ASUM.views[Q[1]].assets, Q[1], 'var(--blue-ink)'],
-          [vO.projects, 'Projects completed', 'var(--ink)'], [vO.noCount, 'Missing an asset count', 'var(--gold-ink)']]) +
+          [vO.projects, 'Projects completed', 'var(--ink)']]) +
         sec('By region and quarter', table(['Region'].concat(Q, ['Overall', 'Share of overall']), rows)) +
         sec('By project type', table(['Project type'].concat(Q, ['Overall']), typeRows)) +
-        sec('Biggest deliveries', big.length ? table(['Project', 'Type', 'Completed', 'Regions', 'Assets'], big) : '<p class="note2">No completed project has an asset count yet.</p>',
+        sec('Biggest deliveries', big.length ? table(['Project', 'Type', 'Completed', 'Regions', 'Assets'], big) : '<p class="note2">No completed project has delivered any assets yet.</p>',
           'One project can be most of a period, so it is worth seeing what is behind the total.') +
         sec('How this is counted', how) };
-    };
-    /* The missing asset counts: completed projects with no Asset count project roll up that are still expected to have one, each linked to
-       Asana, with its owner, so they can be chased and fixed at the source. */
-    DET.assetsnocount = function () {
-      var Q = AM.QUARTERS.map(function (q) { return q.key; }), vO = ASUM.views.overall;
-      var list = AM.withoutCount(ASUM, 'overall');
-      var nw = function (t) { return '<span style="white-space:nowrap">' + t + '</span>'; };
-      var rows = list.map(function (r) {
-        return row(['<a href="' + assetUrl(r.gid) + '" target="_blank" rel="noopener">' + esc(r.name || r.gid) + '</a>', nw(esc(r.owner || 'No owner')), nw(esc(r.type)), nw(assetDay(r.date)), nw(esc(r.quarter)),
-          esc(r.groups.map(function (g) { return AM.GROUP_LABEL[g]; }).join(', '))], ' data-group="nocount" data-pane="' + esc(r.quarter) + '"');
-      });
-      var older = vO.ignored ? ' (' + vO.ignored + ' older ' + (vO.ignored === 1 ? 'project is' : 'projects are') + ' left off this list on purpose.)' : '';
-      return { t: 'Missing asset counts', s: vO.noCount + ' of ' + nProj(vO.projects) + ' completed in ' + Q.join(' and ') + (vO.noCount === 1 ? ' has' : ' have') + ' no asset count, so ' + (vO.noCount === 1 ? 'it adds' : 'they add') + ' no assets.', h:
-        stats([[vO.noCount, 'Overall', 'var(--gold-ink)'], [ASUM.views[Q[0]].noCount, Q[0], 'var(--blue-ink)'], [ASUM.views[Q[1]].noCount, Q[1], 'var(--blue-ink)'],
-          [vO.projects ? Math.round(vO.noCount / vO.projects * 100) + '%' : '0%', 'Of completed projects', 'var(--ink)']]) +
-        sec('Projects to fill in', list.length ? segc('nocount', [['all', 'Overall']].concat(Q.map(function (k) { return [k, k]; }))) + table(['Project', 'Owner', 'Type', 'Completed', 'Quarter', 'Regions'], rows)
-          : '<p class="note2">Every completed project has an asset count.</p>',
-          'Open the project in Asana and fill in Asset count project roll up (XCF), or enter 0 if it made no assets. It leaves this list, and any assets are counted, after the next daily refresh.' + older) };
     };
     /* The projects tagged to more than one region group: they sit under Multiple regions on the card, and this shows which regions
        each one covers and links it to Asana. Worked out from the region tags the projects already have. */
