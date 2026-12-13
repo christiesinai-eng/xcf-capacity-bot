@@ -82,26 +82,37 @@ and report STATUS: COMPLETE (nothing left to read).
 
 PHASE 2 - READ AND COPY, ONE REQUEST AT A TIME
 For each of TODAY'S REQUESTS, in order:
- 1. With the Asana "Get Task Stories" action (task id = the request's gid, limit = 100, sort_ascending = true, opt_fields =
+ 1. FIRST write one line: READ ¦ <code> ¦ <gid>, copying the code and the gid character for character from this request's line in
+    TODAY'S REQUESTS. The task id of the Get Task Stories action must be exactly that gid. Never type a gid from memory or from the
+    request before or after it: neighbouring gids look alike (on 11 Dec a run asked for 1219607134768003, the gid of XCF-18470,
+    while it was reading XCF-18441, and so copied XCF-18470's comments onto XCF-18441). Then, with the Asana "Get Task Stories"
+    action (task id = that gid, limit = 100, sort_ascending = true, opt_fields =
     created_at,resource_subtype,text,created_by.name,target.gid) read EVERY page: keep using the offset token until none comes
     back. A page that comes back with a token always means there is another page.
  2. Keep only the stories whose resource_subtype is exactly comment_added and whose text is not empty. Everything else (status
     changes, assignments, field changes and so on) is not a comment: ignore it. Keep the stories in the order Asana gave them
     (oldest first).
- 3. CHECK THE ANSWER IS FOR THIS REQUEST: every kept story's target.gid must be exactly this request's gid (compare the digits).
-    If one is not, the answer belongs to another task: throw it away and ask again once; if it is still wrong, stop (STATUS =
-    FAILED, phase 2, name the request). (The sheet itself also counts comments that appear under two requests: that is
-    cross_request_copies in phase 3.)
+ 3. CHECK THE ANSWER IS FOR THIS REQUEST. This check is a written line, not a thought: if the line is not there, the check was not
+    done. Compare each kept story's target.gid with the gid on this request's line in TODAY'S REQUESTS (the gid you meant to read,
+    NOT the task id you sent: if you sent the wrong id, the answer will agree with the wrong id and still be wrong). Compare the
+    digits one by one. Write: TARGET ¦ <code> ¦ <gid> ¦ comment stories <n> ¦ with exactly this target.gid <a>. a must equal n. A
+    story with no target.gid does not count as matching. If a is not n (or n is more than 0 and no story has a target.gid), the
+    answer is not proven to be for this request: write nothing from it, throw it away and ask again once with the task id copied
+    again from the READ line; if it is still not proven, stop (STATUS = FAILED, phase 2, name the request). (The sheet itself also
+    counts comments that appear under two requests: that is cross_request_copies in phase 3.)
  4. WHICH COMMENTS ARE NEW. Take this request's raw_rows (x) and last_posted_at (L) from the line you wrote for it in phase 1.
     A kept story is NEW if L is blank, or if its created_at is LATER than L. Compare the two as text: both are timestamps in the
     same form (for example 2026-10-12T20:44:36.051Z), so the later time is the one that sorts later. A story whose created_at is
     equal to L or earlier than L is already in the sheet: do NOT write it, whatever else you think you see.
     Before you write anything for the request, write one line: PLAN ¦ <gid> ¦ <code> ¦ stories <n> ¦ rows already in the Raw tab
     <x> ¦ newest already copied <L or blank> ¦ NEW stories <m>. m is the number of kept stories that are NEW by the rule above.
-    The numbers should add up: x + m = n. If they do not (for example a comment was deleted or edited in Asana, or an earlier
-    copy was partial), STILL write only the NEW ones, never any other, and add the word MISMATCH to the PLAN line so it can be put
-    in the report. If m is 0 you write nothing for this request (you still add its Checked row later, unless the ZERO CHECK
-    below stops it).
+    The numbers should add up: x + m = n. If they do not, add the word MISMATCH to the PLAN line so it can be put in the report.
+    If m is 0 you write nothing for this request (you still add its Checked row later, unless the ZERO CHECK below stops it).
+    HOLD RULE (a MISMATCH with m more than 0 is the sign of a wrong or incomplete answer: on 11 Dec a run saw n 31, x 14, m 9 for
+    XCF-18441, wrote the 9 rows anyway, and they were another request's comments). If m is more than 0 and x + m is not n, write
+    NOTHING yet: ask Get Task Stories for this request once more (task id copied again from the READ line), read every page, and
+    redo steps 2 to 4 with the new answer. If x + m = n now, go on. If it still does not add up, write no rows and no Checked row
+    for this request, count it as failed and name it in the report as MISMATCH-HELD with its n, x and m.
     ZERO CHECK (on 26 Nov a run recorded 0 comments for requests that have comments, and that hid real comments for a week).
     If n is 0 and x (the rows already in the Raw tab for this request) is more than 0, the answer is not believable: a comment
     that was copied earlier does not vanish from Asana. Ask Get Task Stories for this request once more and read every page.
@@ -129,7 +140,9 @@ For each of TODAY'S REQUESTS, in order:
     it shows no rows, read them back from the tab, columns A to E). For EVERY row, its posted_at and the first 60 characters of
     its text must be those of its own story, row by row. Several rows of one request with the same text but different times
     is the typical copy mistake (one comment's text written on every row), and so is a text that belongs to a different row
-    or request. If any row is not exactly what you read from that request's answer, STOP THE RUN AT ONCE: STATUS = FAILED,
+    or request. Also check that A (request_gid) and B (code) of every row are the pair on this request's line in TODAY'S REQUESTS:
+    a row with one request's gid and another request's code is wrong. If any row is not exactly what you read from that
+    request's answer, STOP THE RUN AT ONCE: STATUS = FAILED,
     phase 2, name the request and the rows. Do not try to repair them, do not carry on with the next request, and do not add
     a Checked row for this request or any later one.
  6. Write one note line: DONE ¦ <gid> ¦ <code> ¦ comment stories found <n> ¦ new rows written <m>. Here n counts every comment story
@@ -137,7 +150,10 @@ For each of TODAY'S REQUESTS, in order:
  7. After every 10 requests, and again after the last one (and also when a run stops early, but then only for the requests that
     were finished AND passed the check in step 5 before the one that failed), add one row to Glean_Request_Comments_Checked for
     each such request finished since the last time. Never add one for a request whose rows failed the check, or whose rows you
-    did not check (a request with no new rows has nothing to check and counts as passed). The columns are: A request_gid |
+    did not check (a request with no new rows has nothing to check and counts as passed). Before you send them, write one line:
+    CHECKED ¦ <the codes of the rows, in order> and compare it with your DONE lines for the requests you are recording: the same
+    codes, each exactly once, none missing, none twice, and every gid copied from that request's own line in TODAY'S REQUESTS (on
+    12 Dec a run left XCF-17237 out and recorded XCF-17230 twice). If they differ, fix the rows before you send them. The columns are: A request_gid |
     B checked_at = the exact "now" you wrote down in phase 0 after the CLOCK CHECK (UTC, never the Auckland clock with a Z on the
     end), copied as it is (never rounded, never a time you made up; the same value for all of them) | C comments = n from its DONE line (a number). Add them below the last used row the same way as the comments (append action, or the values update action
     at A{CHECKED_NEXT}:C{...} where CHECKED_NEXT is the first empty row: CHECKED_ROWS + 2 at the start of the run), RAW again, each
@@ -184,7 +200,7 @@ Matched requests (Worklist rows); never read before (a); due for a refresh (b) a
 requests read this run; left over.
 Requests that had comments / that had none; comment stories found in total; new rows written to Glean_Request_Comments_Raw; Checked
 rows added.
-Requests that failed (give their codes, and say which of them were ZERO-WITH-ROWS). Requests whose PLAN line said MISMATCH (give the code, n, x and m for each).
+Requests that failed (give their codes, and say which of them were ZERO-WITH-ROWS or MISMATCH-HELD). Requests whose PLAN line said MISMATCH (give the code, n, x and m for each, and whether the second read made it add up).
 Sheet counts before and after (K1 raw_rows, K2 checked_rows, K3 repeated_pairs, K4 cross_request_copies) and whether each passed
 its check in phase 3; whether the last rows and the rows you added passed.
 Anything skipped or failed.
