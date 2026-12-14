@@ -19,6 +19,12 @@ HOW TO WORK (read this first)
 - Finish the phases in order. The sheet write (phase 4) is the point of the run. If a call still fails after one
   retry, stop and report which phase and why. Write nothing rather than a part-filled tab.
 - Never invent data. A stale tab is better than a half-filled one.
+- IDS (GIDS) ARE COMPARED AS TEXT. Asana's answers sometimes show an id as a number (1211157647475793) and sometimes as
+  text ("1211157647475793"); it is the same id. Whenever you compare or look an id up (an owner's gid against the PMS
+  list, a custom field gid, a project gid), turn BOTH sides into plain digit text first and compare the text. Never let
+  an id turn into a decimal, a rounded number or scientific notation. (On 15 Dec 2026 the run found 0 of 524 portfolio
+  items belonging to a PM and stopped: the owner ids arrived as numbers while the PM list holds text, so nothing
+  matched. The day before, the same lookup had worked.)
 
 PHASE 0 - SET UP
 - today = today's date in the Pacific/Auckland timezone, as YYYY-MM-DD, from the clock. cutoff = the date 60 days
@@ -51,7 +57,7 @@ page: never carry a raw page forward or decide from memory of an earlier page. R
 their head have counted anywhere from 22 to 160 projects; the note lines are what keep the count right.
 A project COUNTS only if ALL of these are true:
 - its name starts with the letter X, the digit 8 or the digit 9 (any case);
-- its owner's gid is the asana_user_gid of one of the PMS;
+- its owner's gid is the asana_user_gid of one of the PMS (compare as text: see the IDS rule at the top);
 - it is not completed and not archived;
 - its name does not contain a phrase listed for its owner here (match anywhere in the name, exactly as written):
   Quincey Brinker: "XCF: 2027 Goals" and "XCF Creative Development". Logen Stent: "Design BAU Board".
@@ -60,8 +66,18 @@ PROJ <gid> | <name> | <permalink_url> | <start_on or -> | <due_on or -> | <owner
 where project type = the enum value name of the custom field gid 1217575429570978 (- if none). Copy the name exactly
 as Asana gives it (a name can end in a space, and that space belongs in the note). Do not make calls for projects that
 do not count.
+After each page also write one line: PAGE <n> | items <number of items on the page> | owner is a PM <number> | counted <number>.
+"owner is a PM" counts the items on that page whose owner NAME is exactly one of the PMS names, whatever the other rules
+say about them; "counted" is how many of the page's items passed ALL the rules and got a PROJ line.
 When the last page is done, count the PROJ lines per owner and write the counts down. From here on use ONLY the PROJ
 lines: they are the projects that count.
+ZERO-MATCH CHECK (straight after the last page, before phase 2). Add up the PAGE lines. If "counted" in total is under 50
+but "owner is a PM" in total is 50 or more, the owner id test went wrong (an id compared as a number against text), not
+the portfolio: do NOT stop. Throw the PROJ lines away and do phase 1 again ONCE from the first page, with every id
+compared as text (see the IDS rule at the top), and say in the report that you did and what the PAGE lines were the first
+time. Only if the second pass still gives fewer than 50 projects, stop with STATUS = FAILED (phase 1, zero-match) and give
+both sets of PAGE lines. If "owner is a PM" in total is also under 50, there is nothing to repeat: carry on, and the
+safety check of phase 4 decides.
 
 PHASE 2 - PROGRESS, ONE PROJECT AT A TIME
 For each project that counts, one at a time and in portfolio order, use the Asana "Get Project" action with
@@ -202,6 +218,8 @@ PMs from Glean_PM_Worklist: pm_count (E2), PMs found (names), list_status (E10);
 per PM).
 Calls made: project counts / PM task pages. Note lines written: PROJ lines (must equal the projects that count) and
 PMTASK lines. Answers repeated because they were for the wrong project: N.
+PAGE lines (items / owner is a PM / counted for each page) and the zero-match check: not needed, or ran and what it found
+(did the second pass read the owner ids differently, and how many projects did it count).
 PM task pages read for each PM (from your PMPAGE lines); PMTASK lines for each PM; every PM that needed a second read
 (counts before and after) and every SHORT line, or "none".
 Scope creep: team users read (of how many); candidates found; dropped by check 1 / 2 / 3; rows written.
