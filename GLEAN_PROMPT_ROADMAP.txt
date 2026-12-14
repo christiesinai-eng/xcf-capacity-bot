@@ -19,6 +19,14 @@ HOW TO WORK (read this first)
 - Finish the phases in order. The sheet write (phase 4) is the point of the run. If a phase cannot finish (a call
   still fails after those three attempts), stop and report which phase and why. Write nothing rather than a part-filled tab.
 - Never invent data. A stale tab is better than a half-filled one.
+- NOTE LINES USE " ¦ " (a broken bar, not the pipe on the keyboard) BETWEEN FIELDS. Roadmap names and status titles
+  contain the pipe character themselves ("XCFP-82 | 2026 | Brand campaign UK OOH"), so a note line must never be split
+  at "|": the fields would shift and a flag could be read from the wrong place. Split only at " ¦ ", and write each
+  name and title exactly as Asana gives it, pipes included.
+- completed and dropped are never guessed and never defaulted. Each comes from that item's own RI line (completed) or
+  ST line (dropped) and is always the word TRUE or FALSE, never blank. (On 15 Dec 2026 a rebuild after a parsing
+  slip wrote completed = FALSE on all 77 rows although 30 were TRUE on the RI lines; the read-back checked only row
+  counts and urls, so nobody noticed until the dashboard showed finished projects as live.)
 
 PHASE 1 - THE PORTFOLIO
 Use the Asana "Get Items for Portfolio" action with portfolio_gid = 1217210785824637, limit = 100 and opt_fields =
@@ -30,7 +38,7 @@ portfolio holds several hundred items over five or so pages.) Write down how man
 Work ONE PAGE AT A TIME. Straight after reading a page, go through its items one by one and write ONE note line for
 each item whose custom field gid 1217575429570978 (Project type) has an enum value named exactly "Roadmap", then
 forget the page (a long list held in your head gets short without anyone noticing):
-RI <gid> | <name> | <completed> | <regions> | <project_status or -> | <status_title or -> | <dropped TRUE or FALSE>
+RI <gid> ¦ <name> ¦ <completed> ¦ <regions> ¦ <project_status or -> ¦ <status_title or -> ¦ <dropped TRUE or FALSE>
 - project_status = current_status_update.status_type OF THAT SAME ITEM on this page (a dash - if the item has no status update);
 - status_title = current_status_update.title of that same item (a dash - if none);
 - dropped = TRUE when project_status is exactly "dropped", otherwise FALSE. (On 25 Nov a run marked ten live projects as dropped
@@ -41,13 +49,15 @@ RI <gid> | <name> | <completed> | <regions> | <project_status or -> | <status_ti
 - regions = the names in multi_enum_values of the custom field gid 1212086752729219, in the order Asana returns them,
   joined with a semicolon and a space ("; ") (a dash - if the field is missing or empty).
 Ignore every other item: no note line and no further calls for it. When the last page is done, count the RI lines and
-write the count down. From here on use ONLY the RI lines: they are the ROADMAP ITEMS, in portfolio order.
+write the count down, and count the RI lines whose completed is TRUE and write that down as EXPECTED COMPLETED (it
+is normally around 30 of 77). From here on use ONLY the RI lines: they are the ROADMAP ITEMS, in portfolio order.
 
 PHASE 2 - STATUS (NO CALLS: it is already on the RI lines)
 Do NOT call "Get Project" for status. For each RI line, in order, write one note line that copies project_status,
 status_title and dropped from THAT SAME RI line (same gid):
-ST <gid> | <project_status or -> | <status_title or -> | <dropped TRUE or FALSE>
-Then count the ST lines with dropped TRUE and write the count and the names down; they go in the report.
+ST <gid> ¦ <project_status or -> ¦ <status_title or -> ¦ <dropped TRUE or FALSE>
+Then count the ST lines with dropped TRUE and write the count and the names down as EXPECTED DROPPED; they go in the
+report.
 
 PHASE 3 - BAR TASKS, ONE PROJECT AT A TIME
 Go through the roadmap items ONE AT A TIME, in portfolio order. Never make the calls for several projects at once
@@ -75,7 +85,7 @@ For ONE roadmap item:
    later task of the same bar name only if the one you kept has no due_on and the later one has a due_on. Bar
    names keep the order in which they first appeared.
 5. IMMEDIATELY write ONE line of notes for this item, before any other call:
-   ITEM <gid> | <name> | <bar name> <start_on> to <due_on> | <next bar name> <start_on> to <due_on> | ...
+   ITEM <gid> ¦ <name> ¦ <bar name> <start_on> to <due_on> ¦ <next bar name> <start_on> to <due_on> ¦ ...
    with a dash (-) for an empty date, and only the bar names that exist. From now on use ONLY these note lines. Do
    not look back at the raw answers and do not carry them forward: they are what causes mix-ups.
 When every roadmap item has its note line, check you have exactly one line per roadmap item. If not, go back and do
@@ -90,7 +100,12 @@ Glean_Roadmap_Subtasks: roadmap_url | roadmap_name | subtask | start_date | due_
 One Glean_Roadmap row per roadmap item, in portfolio order:
 - name = the item's name; pm_name = the same name again;
 - url = https://app.asana.com/0/portfolio/1217210785824637/ followed by the item's gid;
+- completed = the completed value of that item's RI line, copied (TRUE or FALSE, never blank); dropped = the dropped
+  value of its ST line, copied (TRUE or FALSE, never blank: write FALSE, not an empty cell);
 - regions = the region names joined with a semicolon and a space ("; "), blank if none.
+FLAG COUNTS, before you write anything: the Glean_Roadmap rows you are about to write must hold exactly EXPECTED
+COMPLETED rows with completed TRUE and exactly EXPECTED DROPPED rows with dropped TRUE. If they do not, a flag was lost
+or moved when you built the rows: rebuild the rows from the RI and ST lines (split at " ¦ " only) before you write.
 One Glean_Roadmap_Subtasks row per bar name in the notes, grouped by roadmap item in the same order. Build them
 from the note lines only:
 - roadmap_url and roadmap_name = that item's url and name; subtask = the bar name;
@@ -119,8 +134,8 @@ For each of Glean_Roadmap_Subtasks and then Glean_Roadmap:
     first and write second: if the run stops half way the tab must still hold complete rows.
  c. Read the tab back: row 2, the last row, and column A. Check the first and last rows are what you wrote (dates
     still text), and that the number of non-empty cells in column A is rows + 1 (the header).
- d. Then read the WHOLE tab back in one read (columns A to C of rows 1 to {rows+20}; for Glean_Roadmap_Subtasks that is
-    roadmap_url, roadmap_name, subtask) and check every one of these:
+ d. Then read the WHOLE tab back in one read (for Glean_Roadmap_Subtasks columns A to C of rows 1 to {rows+20}, which are
+    roadmap_url, roadmap_name, subtask; for Glean_Roadmap columns A to H of rows 1 to {rows+20}) and check every one of these:
     - rows + 1 non-empty rows, and nothing at all below the last row you wrote (stale rows from an older, longer refresh
       are what left duplicates on 4 Dec);
     - every url (Glean_Roadmap: column B; Glean_Roadmap_Subtasks: column A) starts with
@@ -128,9 +143,15 @@ For each of Glean_Roadmap_Subtasks and then Glean_Roadmap:
       for XCF-13842 had the portfolio part missing);
     - no roadmap_url and subtask pair (or, for Glean_Roadmap, no url) appears twice;
     - for Glean_Roadmap_Subtasks, the number of rows equals EXPECTED ROWS, and every item with bar names in its ITEM line
-      is in the tab.
-    If any check fails, rewrite that tab ONCE from the ITEM and RI lines (steps a to c again, with the clearing below),
-    then run step d again. If it fails a second time, stop with STATUS = FAILED (phase 4, and which check) and do not stamp.
+      is in the tab;
+    - for Glean_Roadmap, FLAGS: column D (completed) and column E (dropped) hold TRUE or FALSE in every data row, none
+      blank; the number of TRUE in column D equals EXPECTED COMPLETED; the number of TRUE in column E equals EXPECTED
+      DROPPED; and the first three rows with completed TRUE are the same items as the first three RI lines with completed
+      TRUE (compare the gid at the end of the url). Name EXPECTED COMPLETED and the number you read back in the report.
+    If any check fails, rewrite that tab ONCE from the ITEM, RI and ST lines (steps a to c again, with the clearing below).
+    Build that rewrite from the note lines only, split at " ¦ ", and copy completed and dropped from the RI and ST lines:
+    never from the tab you just read back, and never by splitting a line at "|". Then run step d again. If it fails a
+    second time, stop with STATUS = FAILED (phase 4, and which check) and do not stamp.
 Do not move on to the next tab until the read-back for this one has passed. If a tab does not pass, say so, stop.
 
 STAMP (the last step before the report; only after EVERY read-back above has passed)
@@ -153,6 +174,8 @@ Portfolio items fetched (and how many on each page); of those, roadmap items (th
 Calls made: bar tasks (there are no status calls now). Note lines written: RI, ST and ITEM (each must equal the roadmap items).
 Answers repeated because they were for the wrong project: N.
 Projects marked dropped: how many, and their names (today it is five: XCF-13626, XCFP-530, XCFP-52, XCFP-458, XCFP-32).
+Projects marked completed: EXPECTED COMPLETED (from the RI lines) and the number of TRUE in column D of the read-back (both
+numbers; they must be equal; today it is about 30 of 77); and the number of TRUE in column E against EXPECTED DROPPED.
 Bar tasks ignored because their bar type was "Parent task": N.
 Bar tasks named from the bar type field because their own name is not a bar name: N (never 0 at the moment: if it is 0, say so).
 Duplicate check: pairs of items found with the same bar dates (name both), and what you did about each; 0 if none.
