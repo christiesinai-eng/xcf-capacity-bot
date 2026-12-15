@@ -171,7 +171,10 @@ button,input,select,textarea{font-family:var(--body)}
 /* Platform spend card, two rows. Top: Total yearly cost | Where the money goes | Shared and XCF-only. Bottom: Cost by month | Cost by how much it's used | YunoJuno. */
 .mk .kpis.sp-top{grid-template-columns:minmax(0,3fr) minmax(0,6fr) minmax(0,3fr)}
 .mk .kpis.sp-top>.kpi{justify-content:center}
-.mk .spend.sp-mid{grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(0,6fr)}
+.mk .spend.sp-mid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+/* Cost by month with Cost by how much it's used underneath; the two share the height of the YunoJuno panel beside them */
+.mk .sp-stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+.mk .sp-stack>.panel{flex:1 1 auto}
 .mk .spend.sp-mid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* month columns: tighter, so three months (and the open-PO boxes) fit in every panel width */
 .mk .sp-mid .cols{gap:10px}
