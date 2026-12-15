@@ -8,7 +8,7 @@
       "How to view usage"
     ]
   },
-  "syncedAt": "2026-11-14T21:06:21.555Z",
+  "syncedAt": "2026-12-15T18:57:38.515Z",
   "months": [
     {
       "key": "2026-09",
@@ -75,10 +75,10 @@
           "category": "Freelancer bookings",
           "seats": "Unlimited",
           "seatCount": null,
-          "annual": 384000,
+          "annual": 230890.76,
           "usage": "High",
-          "inTotal": true,
-          "notes": "Marked * on slide"
+          "inTotal": false,
+          "notes": "Actual spend for the month, not annualised. Marked * on slide"
         },
         {
           "tool": "Webflow",
@@ -246,10 +246,10 @@
           "category": "Freelancer bookings",
           "seats": "Unlimited",
           "seatCount": null,
-          "annual": 254000,
+          "annual": 152644.48,
           "usage": "High",
-          "inTotal": true,
-          "notes": ""
+          "inTotal": false,
+          "notes": "Actual spend for the month, not annualised"
         },
         {
           "tool": "Xero DAM",
@@ -351,22 +351,189 @@
           "notes": ""
         }
       ]
+    },
+    {
+      "key": "2026-11",
+      "label": "Nov 2026",
+      "rows": [
+        {
+          "tool": "Artlist",
+          "scope": "Shared",
+          "category": "Music & video stock library, AI VOs",
+          "seats": "19 x full seats",
+          "seatCount": 19,
+          "annual": 51000,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Canva",
+          "scope": "Shared",
+          "category": "Branded template design/production",
+          "seats": "350 x full seats",
+          "seatCount": 350,
+          "annual": 141000,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Frameio",
+          "scope": "Shared",
+          "category": "Video proofing",
+          "seats": "45 x full seats",
+          "seatCount": 45,
+          "annual": 103545,
+          "usage": "Medium",
+          "inTotal": true,
+          "notes": "Cost split with other Xeros"
+        },
+        {
+          "tool": "Wistia",
+          "scope": "Shared",
+          "category": "Video hosting",
+          "seats": "Unlimited seats",
+          "seatCount": null,
+          "annual": 50825,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Elevenlabs",
+          "scope": "Shared",
+          "category": "Voice overs",
+          "seats": "15 x full seats",
+          "seatCount": 15,
+          "annual": 36310,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "YunoJuno",
+          "scope": "Shared",
+          "category": "Freelancer bookings",
+          "seats": "Unlimited",
+          "seatCount": null,
+          "annual": 104482.75,
+          "usage": "High",
+          "inTotal": false,
+          "notes": "Actual spend for the month, not annualised"
+        },
+        {
+          "tool": "Xero DAM",
+          "scope": "Shared",
+          "category": "Digital asset management",
+          "seats": "Mix of seats",
+          "seatCount": null,
+          "annual": 374243,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Webflow",
+          "scope": "XCF only",
+          "category": "Brand.xero.com",
+          "seats": "7 x full seats",
+          "seatCount": 7,
+          "annual": 8200,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Wispr Flow",
+          "scope": "XCF only",
+          "category": "Voice to text dictation",
+          "seats": "1 x full seat",
+          "seatCount": 1,
+          "annual": 238,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Open AI",
+          "scope": "XCF only",
+          "category": "Writer assistant",
+          "seats": "1 x full seat",
+          "seatCount": 1,
+          "annual": 600,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Anthropic",
+          "scope": "XCF only",
+          "category": "Inc Claude Design",
+          "seats": "2 x full seats",
+          "seatCount": 2,
+          "annual": 584,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Magnific",
+          "scope": "XCF only",
+          "category": "Creative assets (icons, stock)",
+          "seats": "15 x full seats",
+          "seatCount": 15,
+          "annual": 26834,
+          "usage": "Medium",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Flora Enterprise",
+          "scope": "XCF only",
+          "category": "AI asset creation",
+          "seats": "22 x full seats",
+          "seatCount": 22,
+          "annual": 46854,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        },
+        {
+          "tool": "Every io",
+          "scope": "XCF only",
+          "category": "AI newsletter",
+          "seats": "1 x seat",
+          "seatCount": 1,
+          "annual": 53.3,
+          "usage": "High",
+          "inTotal": true,
+          "notes": ""
+        }
+      ]
     }
   ],
   "sheetSummary": [
     {
       "key": "2026-09",
       "label": "Sep 2026",
-      "shared": 703635,
+      "shared": 319635,
       "xcf": 62033.3,
-      "total": 765668.3
+      "total": 381668.3
     },
     {
       "key": "2026-10",
       "label": "Oct 2026",
-      "shared": 1010923,
+      "shared": 756923,
       "xcf": 82823.3,
-      "total": 1093746.3
+      "total": 839746.3
+    },
+    {
+      "key": "2026-11",
+      "label": "Nov 2026",
+      "shared": 756923,
+      "xcf": 83363.3,
+      "total": 840286.3
     }
   ],
   "usageHowTo": [
