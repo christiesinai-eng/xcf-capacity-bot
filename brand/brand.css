@@ -172,6 +172,11 @@ button,input,select,textarea{font-family:var(--body)}
 .mk .kpis.sp-top,.mk .sp-bottom{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr) minmax(0,4fr);gap:20px}
 .mk .kpis.sp-top>.kpi:nth-child(2),.mk .sp-bottom>.panel{grid-column:span 2}
 .mk .sp-bottom>.kpi{justify-content:center}
+/* YunoJuno open POs: one box per currency on top of the month's bar. Same height on purpose (currencies are not converted); dark text so it reads on the bright fills in both themes */
+.mk .col .po-cap{font-size:12px;font-weight:600;color:var(--muted);line-height:1}
+.mk .col .po-stack{width:100%;display:flex;flex-direction:column;gap:3px}
+.mk .col .po-box{border-radius:6px;padding:0 6px;height:24px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:700;line-height:1;color:#000856;white-space:nowrap}
+.mk .col .po-box span{font-weight:600;opacity:.75}
 @media (max-width:1180px){.mk .kpis.sp-top,.mk .sp-bottom{grid-template-columns:1fr}.mk .kpis.sp-top>.kpi:nth-child(2),.mk .sp-bottom>.panel{grid-column:auto}}
 .mk .miss ul,.mk .dl ul,.mk .lg,.mk .use,.mk .cause,.mk .legend,.mk .ppl,.mk .mem,.mk .upd{list-style:none;margin:0;padding:0}
 .mk .mem li span.n,.mk .cause li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

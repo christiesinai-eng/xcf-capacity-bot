@@ -146,6 +146,34 @@
       var names = lo.filter(function (o) { return o.actual; }).map(function (o) { return o.r.tool; });
       return names.length ? names.join(' and ') + ' monthly spend (not in the annual total)' : 'Not in the annual total';
     }
+    /* YunoJuno open purchase orders (as at one month). Each currency keeps its own colour and its own amount: they are never
+       converted or added together, so the boxes are the same height and carry the figure as text. */
+    var PO = (PD && PD.openPOs) || null;
+    var PO_COLOUR = { AUD: 'var(--gold)', ZAR: 'var(--coral)', GBP: 'var(--xero-blue)', NZD: 'var(--mint)', USD: 'var(--purple)' };
+    var PO_SYMBOL = { AUD: '$', NZD: '$', USD: '$', GBP: '£', ZAR: 'R', EUR: '€' };
+    function poMoney(c, n) { return (PO_SYMBOL[c] || '') + Math.round(n).toLocaleString('en-NZ'); }
+    function poCompact(c, n) { return (PO_SYMBOL[c] || '') + (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : Math.round(n)); }
+    function poName(n) { return String(n).replace(/PO['’]s/g, 'POs'); }
+    function poFor(tool, monthKey) { return PO && PO.asAt && PO.tool && PO.tool.toLowerCase() === String(tool).toLowerCase() && PO.asAt.key === monthKey ? PO : null; }
+    var PO_BOX_H = 24, PO_CAP_H = 18;
+    function poStackHtml() {
+      return '<span class="po-cap">Open POs</span><div class="po-stack">' + PO.byCurrency.map(function (c) {
+        var tip = c.currency + ': ' + c.count + ' open PO' + (c.count === 1 ? '' : 's') + ', ' + poMoney(c.currency, c.remaining) + ' remaining (' + c.parts.map(function (p) { return poName(p.group) + ' ' + p.count; }).join(', ') + ')';
+        return '<div class="po-box" style="background:' + (PO_COLOUR[c.currency] || 'var(--track)') + '" title="' + esc(tip) + '"><span>' + esc(c.currency) + '</span> ' + poCompact(c.currency, c.remaining) + '</div>';
+      }).join('') + '</div>';
+    }
+    function poSection() {
+      if (!PO || !PO.groups || !PO.groups.length) return '';
+      var rows = [];
+      PO.groups.forEach(function (g) {
+        g.currencies.forEach(function (c, k) {
+          rows.push(row([k === 0 ? '<b>' + esc(poName(g.name)) + '</b>' : '', chip(esc(c.currency), 'grey', 'background:' + (PO_COLOUR[c.currency] || 'var(--track)') + ';color:#000856'), String(c.count), '<b>' + poMoney(c.currency, c.remaining) + '</b>']));
+        });
+      });
+      rows.push(row(['<b>All open POs</b>', '', '<b>' + PO.count + '</b>', '']));
+      return sec(esc((PO.tool || 'YunoJuno') + ' open purchase orders · as at ' + PO.asAt.label), table(['Group', 'Currency', 'Open POs', 'Remaining balance'], rows),
+        'The balance still to be spent on each open purchase order, in its own currency. Currencies are not converted or added together.');
+    }
     /* The YunoJuno (monthly actual) panel for the card; '' when nothing is left out of the total. */
     function leftOutPanelHtml() {
       var lo = leftOutRows(spendIdx); if (!lo.length) return '';
@@ -156,8 +184,8 @@
         var r = o.r, colour = r.scope === 'Shared' ? 'var(--data1)' : 'var(--purple)';
         var mx = Math.max.apply(null, o.series.map(function (s) { return s.annual; }).concat(1));
         h += '<div style="display:flex;gap:32px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1 1 270px"><b style="display:block;font-size:18px">' + esc(r.tool) + '</b><span class="t-small">' + esc(r.notes) + '</span><br><span class="num" style="font-size:38px">' + pltMoney(r.annual) + '</span></div>' +
-          '<div class="cols lo-cols" style="height:190px;flex:1 1 320px;max-width:420px">' + o.series.map(function (s) {
-            return '<div class="col' + (s.i === spendIdx ? ' sel' : '') + '" data-i="' + s.i + '" style="cursor:pointer"><b>' + pltCompact(s.annual) + '</b><div class="st" style="height:' + Math.max(4, s.annual / mx * 100) + 'px"><i style="flex:1;background:' + colour + '"></i></div>' + esc(s.label) + '</div>';
+          '<div class="cols lo-cols" style="height:' + (190 + (o.series.some(function (s) { return poFor(r.tool, months[s.i].key); }) ? PO_CAP_H + PO.byCurrency.length * (PO_BOX_H + 3) + 8 : 0)) + 'px;flex:1 1 320px;max-width:420px">' + o.series.map(function (s) {
+            return '<div class="col' + (s.i === spendIdx ? ' sel' : '') + '" data-i="' + s.i + '" style="cursor:pointer">' + (poFor(r.tool, months[s.i].key) ? poStackHtml() : '') + '<b>' + pltCompact(s.annual) + '</b><div class="st" style="height:' + Math.max(4, s.annual / mx * 100) + 'px"><i style="flex:1;background:' + colour + '"></i></div>' + esc(s.label) + '</div>';
           }).join('') + '</div></div>';
       });
       if (oth.length) h += '<p class="t-small" style="margin-top:4px"><b>Also left out of the annual total</b></p><ul class="use">' + oth.map(function (o) {
@@ -897,7 +925,7 @@
           }
           return (act.length ? sec(esc(leftOutHeading(lo)), tbl(act), LEFT_OUT_SUB) : '') +
             (oth.length ? sec(act.length ? 'Also left out of the annual total' : 'Not in the annual total', tbl(oth), act.length ? '' : LEFT_OUT_SUB) : '');
-        })() + orig('spend') };
+        })() + poSection() + orig('spend') };
     };
 
     DET.usage = function () {

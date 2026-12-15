@@ -34,6 +34,29 @@ function cleanText(text) {
     .trim();
 }
 
+// YunoJuno open purchase orders (a snapshot "as at" one month): per group and per currency, plus the same figures
+// added across the groups for each currency. Currencies are never converted or added together, and PO numbers are not kept.
+function buildOpenPOs(snap) {
+  const p = snap && snap.openPOs;
+  if (!p || !p.asAt || !Array.isArray(p.groups) || !p.groups.length) return null;
+  const by = new Map();
+  p.groups.forEach((g) => g.currencies.forEach((c) => {
+    const e = by.get(c.currency) || { currency: c.currency, count: 0, remaining: 0, parts: [] };
+    e.count += c.count;
+    e.remaining = money(e.remaining + c.remaining);
+    e.parts.push({ group: cleanText(g.name), kind: g.kind, count: c.count, remaining: c.remaining });
+    by.set(c.currency, e);
+  }));
+  const byCurrency = [...by.values()].sort((a, b) => b.count - a.count || a.currency.localeCompare(b.currency));
+  return {
+    tool: p.tool || '',
+    asAt: p.asAt,
+    count: p.count,
+    groups: p.groups.map((g) => ({ name: cleanText(g.name), kind: g.kind, count: g.count, currencies: g.currencies.map((c) => ({ currency: c.currency, count: c.count, remaining: c.remaining })) })),
+    byCurrency,
+  };
+}
+
 function buildPlatformData() {
   if (!fs.existsSync(DATA_PATH)) {
     console.warn('[Platform] platform-spend-data.json not found: the tab will say there is no data. Ask Claude to sync the platform spend data.');
@@ -143,8 +166,9 @@ function buildPlatformData() {
     renamed,
     usageKey: snap.usageKey || [],
     usageHowTo: (snap.usageHowTo || []).map((h) => ({ tool: h.tool, how: cleanText(h.how) })),
+    openPOs: buildOpenPOs(snap),
     mismatches,
   };
 }
 
-module.exports = { buildPlatformData };
+module.exports = { buildPlatformData, buildOpenPOs };

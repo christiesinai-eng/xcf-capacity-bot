@@ -8,7 +8,7 @@
       "How to view usage"
     ]
   },
-  "syncedAt": "2026-12-15T18:57:38.515Z",
+  "syncedAt": "2026-12-15T21:33:03.726Z",
   "months": [
     {
       "key": "2026-09",
@@ -75,7 +75,7 @@
           "category": "Freelancer bookings",
           "seats": "Unlimited",
           "seatCount": null,
-          "annual": 230890.76,
+          "annual": 162836.32,
           "usage": "High",
           "inTotal": false,
           "notes": "Actual spend for the month, not annualised. Marked * on slide"
@@ -246,7 +246,7 @@
           "category": "Freelancer bookings",
           "seats": "Unlimited",
           "seatCount": null,
-          "annual": 152644.48,
+          "annual": 207631.67,
           "usage": "High",
           "inTotal": false,
           "notes": "Actual spend for the month, not annualised"
@@ -417,7 +417,7 @@
           "category": "Freelancer bookings",
           "seats": "Unlimited",
           "seatCount": null,
-          "annual": 104482.75,
+          "annual": 198573.94,
           "usage": "High",
           "inTotal": false,
           "notes": "Actual spend for the month, not annualised"
@@ -591,5 +591,83 @@
       "level": "Low",
       "meaning": "quarterly"
     }
-  ]
+  ],
+  "openPOs": {
+    "tool": "YunoJuno",
+    "asAt": {
+      "key": "2026-11",
+      "label": "Nov 2026"
+    },
+    "count": 12,
+    "groups": [
+      {
+        "name": "Contractors 3 months",
+        "kind": "contractors",
+        "count": 5,
+        "currencies": [
+          {
+            "currency": "AUD",
+            "count": 4,
+            "remaining": 147106.34,
+            "items": [
+              68433.81,
+              36892.8,
+              30755.78,
+              11023.95
+            ]
+          },
+          {
+            "currency": "ZAR",
+            "count": 1,
+            "remaining": 101392.61,
+            "items": [
+              101392.61
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Regional blanket PO's",
+        "kind": "blanket",
+        "count": 7,
+        "currencies": [
+          {
+            "currency": "GBP",
+            "count": 2,
+            "remaining": 118536,
+            "items": [
+              100000,
+              18536
+            ]
+          },
+          {
+            "currency": "NZD",
+            "count": 1,
+            "remaining": 48247.06,
+            "items": [
+              48247.06
+            ]
+          },
+          {
+            "currency": "AUD",
+            "count": 3,
+            "remaining": 144204.43,
+            "items": [
+              100000,
+              30408.87,
+              13795.56
+            ]
+          },
+          {
+            "currency": "USD",
+            "count": 1,
+            "remaining": 86125,
+            "items": [
+              86125
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }
