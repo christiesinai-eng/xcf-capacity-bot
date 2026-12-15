@@ -25,6 +25,12 @@ HOW TO WORK (read this first)
   an id turn into a decimal, a rounded number or scientific notation. (On 15 Dec 2026 the run found 0 of 524 portfolio
   items belonging to a PM and stopped: the owner ids arrived as numbers while the PM list holds text, so nothing
   matched. The day before, the same lookup had worked.)
+- HOURS ARE WRITTEN IN FULL. Every est_hours (in Glean_PM_Tasks and in Glean_Scope_Creep) is a number, and the zeros at
+  the end of a whole number belong to it: 1200 minutes is 20 hours (never 2), 3000 is 50, 6000 is 100, 12000 is 200.
+  Never shorten a number by taking zeros off its end, and never "tidy" 20.0 into 2. A decimal such as 2.5 or 1.43 is
+  written as it comes. (On 16 Dec 2026 a scheduled run wrote 33 of 42 task rows ten or a hundred times too small: 20
+  became 2, 100 became 1, 600 became 6. Rows with no zero at the end, like 3 or 6, were right, so the tab looked
+  plausible. The dashboard then showed PM time-tracking hours far too low.)
 
 PHASE 0 - SET UP
 - today = today's date in the Pacific/Auckland timezone, as YYYY-MM-DD, from the clock. cutoff = the date 60 days
@@ -106,11 +112,15 @@ when ALL of these are true:
 - one of its memberships is in one of THIS PM's active projects, and the section name of that membership contains
   "pm time tracking" (any case);
 - its Estimated time (custom field gid 1203387567618671) number_value is present and not 0, and est_hours = that
-  number divided by 60 (do not round);
+  number (it is in MINUTES) divided by 60 (do not round, and write the result out in full: see the HOURS rule at the
+  top);
 - it has a due_on, and the due_on is today or later.
 IMMEDIATELY after each PM, write one note line per task: PMTASK <PM name> | <project gid> | <task name> |
-<start_on or -> | <due_on> | <est_hours>. If the task is in more than one of the PM's active projects, use the first
-one that matches. Use only the note lines afterwards.
+<start_on or -> | <due_on> | <est_hours> | <minutes>, where <minutes> is the number_value exactly as Asana gave it (for
+example 1200) and <est_hours> is minutes / 60 (for example 20). As you write each line, check that est_hours x 60 equals
+minutes; if it does not, correct est_hours from the minutes before you move on. A task name can itself contain a "|", so
+read est_hours and minutes from the END of a line. If the task is in more than one of the PM's active projects, use the
+first one that matches. Use only the note lines afterwards.
 SHORTFALL CHECK (after the last PM and before phase 4). Read the range A1:F300 of Glean_PM_Tasks once: it is one of your
 own tabs and still holds the previous run's rows. For each PM, count that PM's rows whose due_date is today or later
 (OLDCOUNT), then write one line per PM: PMCOUNT <PM name> | PMTASK lines now <n> | rows in the sheet due today or later
@@ -131,7 +141,12 @@ One Glean_PM_Projects row per project that counts (pm_name and pm_gid are the OW
 project's name; url is its permalink_url). Sort by pm_name, then due_date (earliest first, empty last), then
 portfolio order.
 One Glean_PM_Tasks row per PMTASK note line, in the same PM and project order as Glean_PM_Projects (pm_name is the PM
-the task was found under).
+the task was found under). The row holds pm_name, project_gid, task, start_date, due_date and est_hours from the note
+line (the task name is everything between the project gid and the start date, even if it contains a "|"). The minutes
+are only a check and are not written to the sheet.
+HOURS CHECK (before you write Glean_PM_Tasks): go down every PMTASK line once more and confirm est_hours x 60 = minutes.
+Count the lines that were wrong (HOURSFIX n); rebuild each wrong line's est_hours from its minutes. Never write a row
+whose hours fail this check, and never write est_hours with its end zeros taken off (20 stays 20).
 Safety check first: if Glean_PM_Projects would have fewer than 50 rows, treat it as a bad fetch: write nothing and
 report STATUS = FAILED. Also compare with the rows-now numbers you read in phase 0: if Glean_PM_Projects would have
 fewer rows than half_projects (E8), or Glean_PM_Tasks fewer rows than half_tasks (E9), write nothing to that tab and
@@ -146,7 +161,9 @@ For each of Glean_PM_Tasks and then Glean_PM_Projects:
  b. Then clear everything below the last row you wrote: A{rows+2} to the last column and row 1000. Never clear
     first and write second: if the run stops half way the tab must still hold complete rows.
  c. Read the tab back: row 2, the last row, and column A. Check the first and last rows are what you wrote (dates
-    and ids still text), and that the number of non-empty cells in column A is rows + 1 (the header).
+    and ids still text), and that the number of non-empty cells in column A is rows + 1 (the header). For
+    Glean_PM_Tasks also read the whole of A1:F{rows+1} and check the est_hours of EVERY row against its note line
+    (hours x 60 = minutes): a wrong number in the middle of the tab does not show in the first and last rows.
 Do not move on to the next tab until the read-back for this one has passed. If a tab does not pass, say so, stop
 (phase 5 is then skipped too).
 
@@ -224,6 +241,8 @@ PM task pages read for each PM (from your PMPAGE lines); PMTASK lines for each P
 (counts before and after) and every SHORT line, or "none".
 Scope creep: team users read (of how many); candidates found; dropped by check 1 / 2 / 3; rows written.
 Every CAND line, copied as written, each followed by KEPT or DROPPED BY CHECK n (normally 0 to 3 lines).
+Hours check: PMTASK lines whose est_hours x 60 = minutes the first time (n of N), HOURSFIX n, and whether the read-back of
+every Glean_PM_Tasks est_hours passed.
 Rows written to each of the three tabs, and for each tab whether the read-back passed (first row, last row, count).
 Anything skipped or failed.
 Stamp: the time you wrote to Sync_Log (pm_at), or "not stamped" and why.
