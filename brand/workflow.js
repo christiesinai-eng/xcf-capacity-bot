@@ -136,11 +136,17 @@
       var cur = months[i]; if (!cur) return [];
       return cur.rows.filter(function (r) { return !r.inTotal; }).map(function (r) {
         var series = [];
-        months.forEach(function (m) { m.rows.forEach(function (x) { if (!x.inTotal && x.tool === r.tool) series.push(m.label.split(' ')[0] + ' ' + pltMoney(x.annual)); }); });
-        return { r: r, series: series };
+        months.forEach(function (m, mi) { m.rows.forEach(function (x) { if (!x.inTotal && x.tool === r.tool) series.push({ i: mi, label: m.label, annual: x.annual }); }); });
+        /* "actual" = the sheet's own note marks the figure as that month's actual spend (YunoJuno); anything else left out (e.g. a tool not yet live) is listed apart */
+        return { r: r, series: series, actual: /^actual spend/i.test(r.notes || '') };
       });
     }
-    var LEFT_OUT_SUB = 'Listed in the sheet but kept out of the yearly total. Each figure is for that month, with the sheet’s note.';
+    function seriesText(o) { return o.series.map(function (s) { return s.label.split(' ')[0] + ' ' + pltMoney(s.annual); }).join(' · '); }
+    function leftOutHeading(lo) {
+      var names = lo.filter(function (o) { return o.actual; }).map(function (o) { return o.r.tool; });
+      return names.length ? names.join(' and ') + ' monthly spend (not in the annual total)' : 'Not in the annual total';
+    }
+    var LEFT_OUT_SUB = 'Listed in the sheet but kept out of the yearly total. Each figure is for that month.';
     // overall tool usage: the share of the platforms in the total that are used daily (usage level "High" in the sheet)
     function usageShare(M) {
       var hi = (M.byUsage.filter(function (u) { return u.level === 'High'; })[0] || { count: 0 }).count, tot = M.totals.toolCount;
@@ -634,10 +640,22 @@
           useRows.map(function (u) { var shown = u.tools.slice(0, 4).join(', ') + (u.tools.length > 4 ? ' +' + (u.tools.length - 4) + ' more' : ''); return '<li><i class="dot" style="background:' + (UCOL[u.level] || 'var(--track)') + '"></i><span><b>' + esc(u.level) + (meaning[u.level] ? ' · used ' + esc(meaning[u.level]) : '') + '</b><span class="t-small">' + esc(shown) + '</span></span><span class="v">' + pltMoney(u.total) + '</span></li>'; }).join('') + '</ul></div></div>' +
           (function () {
             var lo = leftOutRows(spendIdx); if (!lo.length) return '';
-            return '<div class="panel" style="margin-top:20px"><h4>Not in the annual total</h4><p class="t-small">' + LEFT_OUT_SUB + '</p><ul class="use">' + lo.map(function (o) {
+            var act = lo.filter(function (o) { return o.actual; }), oth = lo.filter(function (o) { return !o.actual; });
+            var h = '<div class="panel" style="margin-top:20px"><h4>' + esc(leftOutHeading(lo)) + '</h4><p class="t-small">' + LEFT_OUT_SUB + '</p>';
+            /* monthly-actual platforms: the same month columns as "Cost by month" (click one to switch month; the selected month sits in the blue box) */
+            act.forEach(function (o) {
+              var r = o.r, colour = r.scope === 'Shared' ? 'var(--data1)' : 'var(--purple)';
+              var mx = Math.max.apply(null, o.series.map(function (s) { return s.annual; }).concat(1));
+              h += '<div style="display:flex;gap:32px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1 1 220px"><b style="display:block;font-size:18px">' + esc(r.tool) + '</b><span class="t-small">' + esc(r.notes) + '</span><br><span class="num" style="font-size:38px">' + pltMoney(r.annual) + '</span></div>' +
+                '<div class="cols lo-cols" style="height:190px;flex:1 1 360px;max-width:520px">' + o.series.map(function (s) {
+                  return '<div class="col' + (s.i === spendIdx ? ' sel' : '') + '" data-i="' + s.i + '" style="cursor:pointer"><b>' + pltCompact(s.annual) + '</b><div class="st" style="height:' + Math.max(4, s.annual / mx * 100) + 'px"><i style="flex:1;background:' + colour + '"></i></div>' + esc(s.label) + '</div>';
+                }).join('') + '</div></div>';
+            });
+            if (oth.length) h += '<p class="t-small" style="margin-top:4px"><b>Also left out of the annual total</b></p><ul class="use">' + oth.map(function (o) {
               var r = o.r;
-              return '<li><span><b>' + esc(r.tool) + '</b>' + (r.notes ? '<span class="t-small">' + esc(r.notes) + '</span><br>' : '') + (o.series.length > 1 ? '<span class="t-small">' + esc(o.series.join(' · ')) + '</span>' : '') + '</span><span class="v">' + pltMoney(r.annual) + '</span></li>';
-            }).join('') + '</ul></div>';
+              return '<li><span><b>' + esc(r.tool) + '</b>' + (r.notes ? '<span class="t-small">' + esc(r.notes) + '</span><br>' : '') + (o.series.length > 1 ? '<span class="t-small">' + esc(seriesText(o)) + '</span>' : '') + '</span><span class="v">' + pltMoney(r.annual) + '</span></li>';
+            }).join('') + '</ul>';
+            return h + '</div>';
           })() +
           '<div class="cardfoot"><span class="t-small">' + (PD && PD.syncedAt ? 'Copied from the Google Sheet on ' + esc(new Date(PD.syncedAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Pacific/Auckland' })) : '') + '</span>' + seeMore('spend') + '</div>');
         mount($('#platRing'), 180, 26, { v: plat.map(function (x) { return x[1]; }), t: T.total || 1, g: 3 }, plat.map(function (x) { return x[2]; }),
@@ -647,7 +665,7 @@
           var h = m.totals.total / maxT * 130;
           return '<div class="col' + (i === spendIdx ? ' sel' : '') + '" data-i="' + i + '" style="cursor:pointer"><b>' + pltCompact(m.totals.total) + '</b><div class="st" style="height:' + Math.max(4, h) + 'px"><i style="flex:' + m.totals.xcf + ';background:var(--purple)"></i><i style="flex:' + m.totals.shared + ';background:var(--data1)"></i></div>' + esc(m.label) + '</div>';
         }).join('');
-        $$('#spSeg button, #cols .col').forEach(function (b) { b.addEventListener('click', function () { spendIdx = +b.dataset.i; paint(); }); });
+        $$('#spSeg button, #cols .col, .lo-cols .col').forEach(function (b) { b.addEventListener('click', function () { spendIdx = +b.dataset.i; paint(); }); });
       }
       paint();
     }
@@ -866,10 +884,15 @@
         sec('All platforms', segc('plat', [['all', 'All platforms'], ['shared', 'Shared'], ['xcf', 'XCF only']]) + table(['Platform', 'Scope', 'Seats', 'Annual cost', 'Share', 'Change' + (vs ? ' vs ' + esc(vs) : ''), 'Usage'], rows)) +
         (function () {
           var lo = leftOutRows(spendIdx); if (!lo.length) return '';
-          return sec('Not in the annual total', table(['Platform', 'Scope', esc(M.label), 'By month', 'Note'], lo.map(function (o) {
-            var r = o.r;
-            return row(['<b>' + esc(r.tool) + '</b>', chip(r.scope === 'Shared' ? 'Shared' : 'XCF only', r.scope === 'Shared' ? 'blue' : 'purple'), '<b>' + pltMoney(r.annual) + '</b>', o.series.length > 1 ? esc(o.series.join(' · ')) : '–', esc(r.notes || '')]);
-          })), LEFT_OUT_SUB);
+          var act = lo.filter(function (o) { return o.actual; }), oth = lo.filter(function (o) { return !o.actual; });
+          function tbl(list) {
+            return table(['Platform', 'Scope', esc(M.label), 'By month', 'Note'], list.map(function (o) {
+              var r = o.r;
+              return row(['<b>' + esc(r.tool) + '</b>', chip(r.scope === 'Shared' ? 'Shared' : 'XCF only', r.scope === 'Shared' ? 'blue' : 'purple'), '<b>' + pltMoney(r.annual) + '</b>', o.series.length > 1 ? esc(seriesText(o)) : '–', esc(r.notes || '')]);
+            }));
+          }
+          return (act.length ? sec(esc(leftOutHeading(lo)), tbl(act), LEFT_OUT_SUB) : '') +
+            (oth.length ? sec(act.length ? 'Also left out of the annual total' : 'Not in the annual total', tbl(oth), act.length ? '' : LEFT_OUT_SUB) : '');
         })() + orig('spend') };
     };
 
