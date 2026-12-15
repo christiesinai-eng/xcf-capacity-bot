@@ -168,6 +168,11 @@ button,input,select,textarea{font-family:var(--body)}
 .mk a{color:inherit}
 .mk .kcard .seemore{margin-left:auto}
 .mk .card.kcard .cardfoot{margin-top:auto}
+/* Platform spend card: the top and bottom rows follow the middle row's 5 : 3 : 4 columns, so every box lines up with the one above or below it */
+.mk .kpis.sp-top,.mk .sp-bottom{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr) minmax(0,4fr);gap:20px}
+.mk .kpis.sp-top>.kpi:nth-child(2),.mk .sp-bottom>.panel{grid-column:span 2}
+.mk .sp-bottom>.kpi{justify-content:center}
+@media (max-width:1180px){.mk .kpis.sp-top,.mk .sp-bottom{grid-template-columns:1fr}.mk .kpis.sp-top>.kpi:nth-child(2),.mk .sp-bottom>.panel{grid-column:auto}}
 .mk .miss ul,.mk .dl ul,.mk .lg,.mk .use,.mk .cause,.mk .legend,.mk .ppl,.mk .mem,.mk .upd{list-style:none;margin:0;padding:0}
 .mk .mem li span.n,.mk .cause li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mk .gantt-note{font-size:14px}

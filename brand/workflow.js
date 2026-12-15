@@ -146,6 +146,26 @@
       var names = lo.filter(function (o) { return o.actual; }).map(function (o) { return o.r.tool; });
       return names.length ? names.join(' and ') + ' monthly spend (not in the annual total)' : 'Not in the annual total';
     }
+    /* The YunoJuno (monthly actual) panel for the card; '' when nothing is left out of the total. */
+    function leftOutPanelHtml() {
+      var lo = leftOutRows(spendIdx); if (!lo.length) return '';
+      var act = lo.filter(function (o) { return o.actual; }), oth = lo.filter(function (o) { return !o.actual; });
+      var h = '<div class="panel"><h4>' + esc(leftOutHeading(lo)) + '</h4><p class="t-small">' + LEFT_OUT_SUB + '</p>';
+      /* monthly-actual platforms: the same month columns as "Cost by month" (click one to switch month; the selected month sits in the blue box) */
+      act.forEach(function (o) {
+        var r = o.r, colour = r.scope === 'Shared' ? 'var(--data1)' : 'var(--purple)';
+        var mx = Math.max.apply(null, o.series.map(function (s) { return s.annual; }).concat(1));
+        h += '<div style="display:flex;gap:32px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1 1 270px"><b style="display:block;font-size:18px">' + esc(r.tool) + '</b><span class="t-small">' + esc(r.notes) + '</span><br><span class="num" style="font-size:38px">' + pltMoney(r.annual) + '</span></div>' +
+          '<div class="cols lo-cols" style="height:190px;flex:1 1 320px;max-width:420px">' + o.series.map(function (s) {
+            return '<div class="col' + (s.i === spendIdx ? ' sel' : '') + '" data-i="' + s.i + '" style="cursor:pointer"><b>' + pltCompact(s.annual) + '</b><div class="st" style="height:' + Math.max(4, s.annual / mx * 100) + 'px"><i style="flex:1;background:' + colour + '"></i></div>' + esc(s.label) + '</div>';
+          }).join('') + '</div></div>';
+      });
+      if (oth.length) h += '<p class="t-small" style="margin-top:4px"><b>Also left out of the annual total</b></p><ul class="use">' + oth.map(function (o) {
+        var r = o.r;
+        return '<li><span><b>' + esc(r.tool) + '</b>' + (r.notes ? '<span class="t-small">' + esc(r.notes) + '</span><br>' : '') + (o.series.length > 1 ? '<span class="t-small">' + esc(seriesText(o)) + '</span>' : '') + '</span><span class="v">' + pltMoney(r.annual) + '</span></li>';
+      }).join('') + '</ul>';
+      return h + '</div>';
+    }
     var LEFT_OUT_SUB = 'Listed in the sheet but kept out of the yearly total. Each figure is for that month.';
     // overall tool usage: the share of the platforms in the total that are used daily (usage level "High" in the sheet)
     function usageShare(M) {
@@ -630,33 +650,17 @@
         var low = (M.byUsage.filter(function (u) { return u.level === 'Low'; })[0]) || { total: 0, tools: [] };
         var useRows = M.byUsage.filter(function (u) { return u.total > 0; });
         var meaning = {}; ((PD && PD.usageKey) || []).forEach(function (k) { meaning[k.level] = k.meaning; });
+        var lowTile = '<div class="kpi"><span class="lbl">Low-usage spend</span><span class="num" style="color:var(--purple-ink)">' + pltCompact(low.total) + '</span><span class="t-small">' + (low.tools.length ? esc(low.tools.join(', ')) + ' · used quarterly or less' : 'No low-usage platforms this month') + '</span></div>';
+        var loPanel = leftOutPanelHtml();
         put('spend', head('Platform spend and usage', esc(sub), '<div class="seg" id="spSeg" role="group" aria-label="Month">' + months.slice().reverse().map(function (m) { var i = months.indexOf(m); return '<button type="button" aria-pressed="' + (i === spendIdx) + '" data-i="' + i + '">' + esc(m.label) + '</button>'; }).join('') + '</div>') +
-          '<div class="kpis"><div class="kpi"><span class="lbl">Total yearly cost · ' + esc(M.label) + '</span><span class="num">' + pltMoney(T.total) + '</span>' + chg + '</div>' +
+          '<div class="kpis' + (loPanel ? ' sp-top' : '') + '"><div class="kpi"><span class="lbl">Total yearly cost · ' + esc(M.label) + '</span><span class="num">' + pltMoney(T.total) + '</span>' + chg + '</div>' +
           '<div class="kpi"><span class="lbl">Shared and XCF-only</span><div class="stack" style="height:18px;margin:10px 0 4px"><i style="width:' + (T.total ? T.shared / T.total * 100 : 0) + '%;background:var(--data1)"></i><i style="width:' + (T.total ? T.xcf / T.total * 100 : 0) + '%;background:var(--purple)"></i></div><ul class="lg"><li><i class="dot" style="background:var(--data1)"></i>Shared<b>' + pltCompact(T.shared) + '</b></li><li><i class="dot" style="background:var(--purple)"></i>XCF only<b>' + pltCompact(T.xcf) + '</b></li></ul></div>' +
-          '<div class="kpi"><span class="lbl">Low-usage spend</span><span class="num" style="color:var(--purple-ink)">' + pltCompact(low.total) + '</span><span class="t-small">' + (low.tools.length ? esc(low.tools.join(', ')) + ' · used quarterly or less' : 'No low-usage platforms this month') + '</span></div></div>' +
+          (loPanel ? '' : lowTile) + '</div>' +
           '<div class="spend"><div class="panel"><h4>Where the money goes</h4><div class="dl"><div class="ringwrap" id="platRing"></div><ul id="platList"></ul></div></div>' +
           '<div class="panel"><h4>Cost by month</h4><div class="cols" id="cols"></div><div class="pills">' + chip('Shared', 'blue') + chip('XCF only', 'purple') + '<span class="t-small">Click a month to switch</span></div></div>' +
           '<div class="panel"><h4>Cost by how much it’s used</h4><div class="stack" style="height:18px">' + useRows.map(function (u) { return '<i style="width:' + (u.total / (T.total || 1) * 100) + '%;background:' + (UCOL[u.level] || 'var(--track)') + '"></i>'; }).join('') + '</div><ul class="use">' +
           useRows.map(function (u) { var shown = u.tools.slice(0, 4).join(', ') + (u.tools.length > 4 ? ' +' + (u.tools.length - 4) + ' more' : ''); return '<li><i class="dot" style="background:' + (UCOL[u.level] || 'var(--track)') + '"></i><span><b>' + esc(u.level) + (meaning[u.level] ? ' · used ' + esc(meaning[u.level]) : '') + '</b><span class="t-small">' + esc(shown) + '</span></span><span class="v">' + pltMoney(u.total) + '</span></li>'; }).join('') + '</ul></div></div>' +
-          (function () {
-            var lo = leftOutRows(spendIdx); if (!lo.length) return '';
-            var act = lo.filter(function (o) { return o.actual; }), oth = lo.filter(function (o) { return !o.actual; });
-            var h = '<div class="panel" style="margin-top:20px"><h4>' + esc(leftOutHeading(lo)) + '</h4><p class="t-small">' + LEFT_OUT_SUB + '</p>';
-            /* monthly-actual platforms: the same month columns as "Cost by month" (click one to switch month; the selected month sits in the blue box) */
-            act.forEach(function (o) {
-              var r = o.r, colour = r.scope === 'Shared' ? 'var(--data1)' : 'var(--purple)';
-              var mx = Math.max.apply(null, o.series.map(function (s) { return s.annual; }).concat(1));
-              h += '<div style="display:flex;gap:32px;align-items:flex-end;flex-wrap:wrap"><div style="flex:1 1 220px"><b style="display:block;font-size:18px">' + esc(r.tool) + '</b><span class="t-small">' + esc(r.notes) + '</span><br><span class="num" style="font-size:38px">' + pltMoney(r.annual) + '</span></div>' +
-                '<div class="cols lo-cols" style="height:190px;flex:1 1 360px;max-width:520px">' + o.series.map(function (s) {
-                  return '<div class="col' + (s.i === spendIdx ? ' sel' : '') + '" data-i="' + s.i + '" style="cursor:pointer"><b>' + pltCompact(s.annual) + '</b><div class="st" style="height:' + Math.max(4, s.annual / mx * 100) + 'px"><i style="flex:1;background:' + colour + '"></i></div>' + esc(s.label) + '</div>';
-                }).join('') + '</div></div>';
-            });
-            if (oth.length) h += '<p class="t-small" style="margin-top:4px"><b>Also left out of the annual total</b></p><ul class="use">' + oth.map(function (o) {
-              var r = o.r;
-              return '<li><span><b>' + esc(r.tool) + '</b>' + (r.notes ? '<span class="t-small">' + esc(r.notes) + '</span><br>' : '') + (o.series.length > 1 ? '<span class="t-small">' + esc(seriesText(o)) + '</span>' : '') + '</span><span class="v">' + pltMoney(r.annual) + '</span></li>';
-            }).join('') + '</ul>';
-            return h + '</div>';
-          })() +
+          (loPanel ? '<div class="sp-bottom">' + loPanel + lowTile + '</div>' : '') +
           '<div class="cardfoot"><span class="t-small">' + (PD && PD.syncedAt ? 'Copied from the Google Sheet on ' + esc(new Date(PD.syncedAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Pacific/Auckland' })) : '') + '</span>' + seeMore('spend') + '</div>');
         mount($('#platRing'), 180, 26, { v: plat.map(function (x) { return x[1]; }), t: T.total || 1, g: 3 }, plat.map(function (x) { return x[2]; }),
           '<span class="num" style="font-size:38px">' + pltCompact(T.total) + '</span><span class="t-small">per year</span>', 'Spend by platform');
