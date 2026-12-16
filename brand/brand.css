@@ -299,6 +299,29 @@ button,input,select,textarea{font-family:var(--body)}
 :root[data-theme="dark"] .more-tag{color:var(--blue-ink)}
 /* Assets delivered: the region tiles read best as three over two (four across left one tile on its own) */
 @media (min-width:1181px){.mk .assets .rtiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Assets delivered, two parts: Project regions (projects per region group, with buttons for the region combinations used often) above
+   Asset counts. Every card is a button that opens the full project list. */
+.mk .acard .ar-sec{display:flex;flex-direction:column;gap:14px}
+.mk .acard .ar-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.mk .acard .ar-h h4{font:700 22px/1.1 var(--head);-webkit-text-stroke:.02em currentColor;paint-order:stroke fill}
+.mk .ar-proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px}
+.mk .ar-chip,.mk .ar-tile{font:inherit;color:inherit;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.mk .ar-chip{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.mk .ar-chip .ar-k,.mk .ar-tile .ar-name{display:flex;align-items:center;gap:8px;font:700 17px/1.1 var(--head);-webkit-text-stroke:.02em currentColor;paint-order:stroke fill}
+.mk .ar-chip .num{font-size:36px}
+.mk .ar-tile .ar-name{font-size:22px;line-height:1;gap:10px}
+.mk .ar-tile .ar-go{margin-left:auto;color:var(--muted);display:inline-flex}
+.mk .ar-chip:hover,.mk .ar-tile:hover{border-color:var(--xui);box-shadow:var(--shadow)}
+.mk .ar-tile:hover .ar-go{color:var(--blue-ink)}
+.mk .ar-combos{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mk .ar-combos:empty{display:none}
+.mk .ar-cl{font-weight:600;font-size:15px;color:var(--muted);margin-right:4px}
+.mk .ar-combo{display:inline-flex;align-items:baseline;gap:8px;border:2px solid var(--xui);background:transparent;color:var(--blue-ink);border-radius:999px;padding:7px 16px;font:inherit;font-size:15px;cursor:pointer}
+.mk .ar-combo b{font-weight:700}
+.mk .ar-combo span{font-size:14px;color:var(--muted)}
+.mk .ar-combo:hover{background:var(--blue-bg)}
+.mk .ar-combo:disabled{border-color:var(--line);color:var(--muted);cursor:default;opacity:.65}
+.mk .ar-combo:disabled:hover{background:transparent}
 
 /* Team capacity window: click a person to open their tasks */
 #dBody tr.cap-row{cursor:pointer}

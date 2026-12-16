@@ -19,10 +19,14 @@
 //               group, ANZ, until 25 Nov. A tag literally called ANZ counts for both AU and NZ.)
 //   Several   : a project tagged to more than one region GROUP (for example AU and NZ, or US and UK) is counted once, under 'Multiple regions',
 //               so the regions always add up to the total. Which regions it covers is shown beside it.
+//   Places    : every project is shown in exactly one place (placeOf): its region group, Multiple regions or No region. The places
+//               add up to the total, in assets and in projects. A combination of regions shared by COMBO_MIN projects or more gets a
+//               button of its own (comboSummary).
 //   Adjusted  : a short list kept by hand in the sheet tab Assets_Adjustments, applied after the rules above:
 //                 exclude         the project is not counted at all (it made no assets, or is not an asset project)
 //                 ignore_missing  the project is not listed as missing a count (old work); any count it has still counts
-//                 ignore_region   the project is not listed as missing a region and not shown under No region (sprints have none); it still counts in the totals
+//                 ignore_region   the project is left out altogether, counted aside in meta.sprints (sprints have no region and are not asset
+//                                 projects). Until 16 Dec 2026 it stayed in the totals and was only kept off the No region list.
 //                 set_count       the count to use instead of what Asana holds (asset_count)
 //               A line matches a project by its XCF code (XCFP-386) or, when it is not a code, by words in its name.
 //
@@ -171,7 +175,7 @@
     const adj = cleanAdjustments(adjustments);
     const seen = {};
     const rows = [];
-    const meta = { cancelled: 0, excluded: 0, adjusted: 0 };
+    const meta = { cancelled: 0, excluded: 0, adjusted: 0, sprints: 0, sprintAssets: 0 };
     (allRows || []).forEach((r) => {
       if (!r || !inTypes(r)) return;
       const date = aucklandDate(r.completedAt);
@@ -188,6 +192,8 @@
         if (a.action === 'ignore_region') row.regionIgnored = true;
         if (a.action === 'set_count' && a.assets !== null && isFinite(a.assets)) row.assets = a.assets;
       });
+      // A sprint (marked ignore_region) is not an asset project: left out of every number, and counted aside so the page can say so.
+      if (row.regionIgnored) { meta.sprints += 1; meta.sprintAssets += assetsOf(row); return; }
       if (mine.length) meta.adjusted += 1;
       rows.push(row);
     });
@@ -249,5 +255,84 @@
       });
   }
 
-  return { QUARTERS, OVERALL, TYPES, GROUPS, GROUP_LABEL, ACTIONS, regionGroup, regionGroups, regionTags, groupsOf, aucklandDate, isCancelled, adjusts, cleanAdjustments, summarise, biggest, withoutCount, withoutRegion, multiRegion, bucketOf };
+  // ---- places: where each delivered project is shown, so the tiles always add up to the total ------------------------------
+  // A project sits in exactly one place: its region group, 'Multiple' (tagged to more than one group) or 'No region'. Added 16 Dec 2026.
+  const PLACES = GROUPS.slice();
+  const PLACE_LABEL = Object.assign({}, GROUP_LABEL);
+  // A combination of regions that this many projects (or more) share gets a button of its own (counted over the whole window, so
+  // the buttons stay the same when the period is switched).
+  const COMBO_MIN = 2;
+  const SHORT = { Global: 'Global' }; // 'US + Global' reads better in a button than 'US + Global-tagged'
+  const byGroupOrder = (a, b) => GROUPS.indexOf(a) - GROUPS.indexOf(b);
+
+  function placeOf(row) { return bucketOf(row); }
+  // The regions a Multiple regions project covers, in the usual order: { key: 'AU+NZ', groups: ['AU','NZ'], label: 'AU + NZ' }.
+  function comboOf(row) {
+    const gs = groupsOf(row).slice().sort(byGroupOrder);
+    return { key: gs.join('+'), groups: gs, label: gs.map((g) => SHORT[g] || GROUP_LABEL[g]).join(' + ') };
+  }
+  // The region tags a project has in Asana as typed ("RoAsia (ID, PH, HK)"), trimmed, each once.
+  function tagsOf(row) {
+    const seen = [];
+    regionTags(row).forEach((t) => { const s = str(t).trim(); if (s && seen.indexOf(s) < 0) seen.push(s); });
+    return seen;
+  }
+  function viewRows(summary, viewKey) {
+    const v = summary && summary.views && summary.views[viewKey];
+    return v ? summary.rows.filter((r) => r.date >= v.from && r.date <= v.to) : [];
+  }
+  function quarterOf(date) { const q = QUARTERS.filter((x) => date >= x.from && date <= x.to)[0]; return q ? q.key : ''; }
+
+  // Assets and projects per place in a view, biggest place order as PLACES. The assets add up to the view's total and the
+  // projects to its project count: every project is in one place only.
+  function placeSummary(summary, viewKey) {
+    const rows = viewRows(summary, viewKey);
+    const total = rows.reduce((a, r) => a + assetsOf(r), 0);
+    const tally = {};
+    PLACES.forEach((p) => { tally[p] = { group: p, label: PLACE_LABEL[p], assets: 0, projects: 0 }; });
+    rows.forEach((r) => { const t = tally[placeOf(r)]; t.assets += assetsOf(r); t.projects += 1; });
+    return PLACES.map((p) => tally[p]).filter((p) => p.assets > 0 || p.projects > 0)
+      .map((p) => Object.assign({}, p, { share: total > 0 ? Math.round(p.assets / total * 1000) / 10 : 0 }));
+  }
+
+  // The combinations of regions behind Multiple regions. `often` are the ones that get a button (COMBO_MIN projects or more over
+  // the whole window); `other` is everything else together. Counts are for viewKey, the choice of buttons is not.
+  function comboSummary(summary, viewKey) {
+    const tally = (rows) => {
+      const m = {};
+      rows.filter((r) => placeOf(r) === 'Multiple').forEach((r) => {
+        const c = comboOf(r);
+        const e = m[c.key] || (m[c.key] = { key: c.key, label: c.label, groups: c.groups, projects: 0, assets: 0 });
+        e.projects += 1; e.assets += assetsOf(r);
+      });
+      return m;
+    };
+    const whole = tally(viewRows(summary, 'overall'));
+    const here = tally(viewRows(summary, viewKey));
+    const all = Object.keys(whole).map((k) => whole[k])
+      .sort((a, b) => b.projects - a.projects || b.assets - a.assets || (a.key < b.key ? -1 : 1))
+      .map((w) => ({ key: w.key, label: w.label, groups: w.groups, often: w.projects >= COMBO_MIN, overallProjects: w.projects,
+        projects: here[w.key] ? here[w.key].projects : 0, assets: here[w.key] ? here[w.key].assets : 0 }));
+    const rest = all.filter((c) => !c.often);
+    return { min: COMBO_MIN, all, often: all.filter((c) => c.often),
+      other: { combos: rest, projects: rest.reduce((a, c) => a + c.projects, 0), assets: rest.reduce((a, c) => a + c.assets, 0) } };
+  }
+
+  // The completed projects in one place in a view, biggest first, with where to find each in Asana. For Multiple, comboKey narrows
+  // it to one combination ('AU+NZ'), or 'other' for the combinations that have no button.
+  function projectsIn(summary, viewKey, place, comboKey) {
+    const often = comboKey === 'other' ? comboSummary(summary, 'overall').often.map((c) => c.key) : [];
+    return viewRows(summary, viewKey)
+      .filter((r) => placeOf(r) === place)
+      .filter((r) => !comboKey || (comboKey === 'other' ? often.indexOf(comboOf(r).key) < 0 : comboOf(r).key === comboKey))
+      .map((r) => {
+        const c = comboOf(r);
+        return { gid: r.gid, name: r.name, type: r.type, date: r.date, quarter: quarterOf(r.date), owner: str(r.owner), assets: assetsOf(r),
+          place: placeOf(r), groups: c.groups, combo: c.label, comboKey: c.key, tags: tagsOf(r) };
+      })
+      .sort((a, b) => b.assets - a.assets || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+
+  return { QUARTERS, OVERALL, TYPES, GROUPS, GROUP_LABEL, ACTIONS, regionGroup, regionGroups, regionTags, groupsOf, aucklandDate, isCancelled, adjusts, cleanAdjustments, summarise, biggest, withoutCount, withoutRegion, multiRegion, bucketOf,
+    PLACES, PLACE_LABEL, COMBO_MIN, placeOf, comboOf, tagsOf, placeSummary, comboSummary, projectsIn };
 }));

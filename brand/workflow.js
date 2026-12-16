@@ -302,40 +302,53 @@
       if (v.top.group === 'No region') return lead + 'Work with no region is the largest share, at ' + v.top.share + '% of the total.';
       return lead + (v.top.group === 'UK' || v.top.group === 'US' ? 'The ' : '') + v.top.label + ' delivers the most, at ' + v.top.share + '% of the total.';
     }
-    function assetsNote(v, groupSum) {
+    function assetsNote(v, pl, pre) {
       var bits = [];
       if (v.noRegion) bits.push(esc(v.noRegion + ' of the ' + v.projects + ' completed ' + (v.projects === 1 ? 'project' : 'projects') + (v.noRegion === 1 ? ' has' : ' have') + ' no region, so ' + (v.noRegion === 1 ? 'it sits' : 'they sit') + ' under No region.') +
-        ' <button class="link" type="button" data-more="assetsnoregion" data-preset="' + (v.key === 'overall' ? 'all' : esc(v.key)) + '">See the projects with no region</button>');
-      var mu = v.groups.filter(function (x) { return x.group === 'Multiple'; })[0];
+        ' <button class="link" type="button" data-more="assetsnoregion" data-preset="' + pre + '">See the projects with no region</button>');
+      var mu = pl.filter(function (x) { return x.group === 'Multiple'; })[0];
       if (mu && mu.projects) bits.push(esc(nProj(mu.projects) + ' cover more than one region, so each is counted once, under Multiple regions.') +
-        ' <button class="link" type="button" data-more="assetsmulti" data-preset="' + (v.key === 'overall' ? 'all' : esc(v.key)) + '">See which regions they cover</button>');
+        ' <button class="link" type="button" data-more="assetsregion:Multiple" data-preset="' + pre + '">See which regions they cover</button>');
       return bits.join('<br>');
     }
     function renderAssets() {
-      var order = ASUM.order, G = AM.GROUPS;
+      var order = ASUM.order, P = AM.PLACES;
       put('assets', head('Assets delivered', '<span id="assetSub"></span>',
         '<div class="seg" id="assetRange" role="group" aria-label="Period">' + order.map(function (k, i) { return '<button type="button" aria-pressed="' + (i === 0) + '" data-r="' + esc(k) + '">' + esc(ASUM.views[k].label) + '</button>'; }).join('') + '</div>') +
         '<p class="t-small" style="margin:0 0 14px">This report summarises assets from completed Micro BAU, Roadmap and XCF initiative projects in XCF | Projects. Assets are counted when a project is completed.</p>' +
-        '<div class="assets"><div class="panel" style="align-items:center;justify-content:center"><h4>All regions</h4><div class="ringwrap" id="assetRing"></div></div><div class="rtiles" id="assetTiles"></div></div>' +
+        '<section class="ar-sec" aria-labelledby="arProjH"><div class="ar-h"><h4 id="arProjH">Project regions</h4><span class="t-small" id="arProjSub"></span></div><div class="ar-proj" id="arProj"></div><div class="ar-combos" id="arCombos"></div></section>' +
+        '<section class="ar-sec" aria-labelledby="arAssetH"><div class="ar-h"><h4 id="arAssetH">Asset counts</h4><span class="t-small" id="arAssetSub"></span></div>' +
+        '<div class="assets"><div class="panel" style="align-items:center;justify-content:center"><h4>All regions</h4><div class="ringwrap" id="assetRing"></div></div><div class="rtiles" id="assetTiles"></div></div></section>' +
         '<p class="t-small cf" id="assetNote"></p><div class="cardfoot">' + seeMore('assets') + '</div>');
       function valsFor(k) {
-        var by = {}; ASUM.views[k].groups.forEach(function (x) { by[x.group] = x; });
-        return G.map(function (g) { return by[g] ? by[g].assets : 0; });
+        var by = {}; AM.placeSummary(ASUM, k).forEach(function (x) { by[x.group] = x; });
+        return P.map(function (p) { return by[p] ? by[p].assets : 0; });
+      }
+      function comboBtn(key, label, n, pre) {
+        return '<button type="button" class="ar-combo" data-more="' + esc(key) + '" data-preset="' + pre + '"' + (n ? '' : ' disabled') + '><b>' + esc(label) + '</b><span>' + nProj(n) + '</span></button>';
       }
       var first = valsFor(order[0]);
-      var api = mount($('#assetRing'), 260, 36, { v: first, t: first.reduce(function (a, b) { return a + b; }, 0) || 1, g: 4 }, G.map(function (g) { return A_COL[g]; }), '', 'Assets delivered by region');
+      var api = mount($('#assetRing'), 260, 36, { v: first, t: first.reduce(function (a, b) { return a + b; }, 0) || 1, g: 4 }, P.map(function (p) { return A_COL[p]; }), '', 'Assets delivered by region');
       function paint(k) {
-        var v = ASUM.views[k];
+        var v = ASUM.views[k], pl = AM.placeSummary(ASUM, k), cb = AM.comboSummary(ASUM, k), pre = k === 'overall' ? 'all' : k;
         var vals = valsFor(k);
         var sum = vals.reduce(function (a, b) { return a + b; }, 0);
         $('#assetSub').textContent = assetsLine(v);
+        $('#arProjSub').textContent = nProj(v.projects) + ' completed ' + assetsSpan(v) + ', each counted once. Click a card to see every project.';
+        $('#arAssetSub').textContent = 'The assets from those projects. Click a card to see every project.';
+        $('#arProj').innerHTML = pl.length ? pl.map(function (p) {
+          return '<button type="button" class="ar-chip" data-more="assetsregion:' + esc(p.group) + '" data-preset="' + pre + '" aria-label="' + esc(p.label + ': ' + nProj(p.projects) + '. See every project') + '"><span class="ar-k"><i class="dot" style="background:' + A_COL[p.group] + '"></i>' + esc(p.label) + '</span><span class="num">' + p.projects + '</span><span class="t-small">' + (p.projects === 1 ? 'project' : 'projects') + '</span></button>';
+        }).join('') : '<p class="t-small">Nothing completed in this period yet.</p>';
+        $('#arCombos').innerHTML = (cb.often.length || cb.other.combos.length)
+          ? '<span class="ar-cl">Multiple regions, by combination</span>' + cb.often.map(function (c) { return comboBtn('assetscombo:' + c.key, c.label, c.projects, pre); }).join('') + (cb.other.combos.length ? comboBtn('assetscombo:other', 'Other combinations', cb.other.projects, pre) : '')
+          : '';
         api.set(vals, sum || 1, 4);
         $('#assetRing .ringc').innerHTML = '<span class="num" style="font-size:68px">' + v.assets + '</span><span class="t-small">assets</span>';
-        $('#assetTiles').innerHTML = v.groups.length ? v.groups.map(function (r) {
+        $('#assetTiles').innerHTML = pl.length ? pl.map(function (r) {
           var col = A_COL[r.group];
-          return '<div class="rtile"><h4><i class="dot" style="background:' + col + '"></i>' + esc(r.label) + '</h4><span class="num">' + r.assets + '</span><span class="t-small">' + r.share + '% of the total</span><span class="t-small">' + nProj(r.projects) + '</span><span class="bar"><i style="width:' + Math.min(r.share, 100) + '%;background:' + col + '"></i></span></div>';
+          return '<button type="button" class="rtile ar-tile" data-more="assetsregion:' + esc(r.group) + '" data-preset="' + pre + '" aria-label="' + esc(r.label + ': ' + r.assets + ' assets. See every project') + '"><span class="ar-name"><i class="dot" style="background:' + col + '"></i><span>' + esc(r.label) + '</span><span class="ar-go" aria-hidden="true">' + CHEV_R + '</span></span><span class="num">' + r.assets + '</span><span class="t-small">' + r.share + '% of the total</span><span class="bar"><i style="width:' + Math.min(r.share, 100) + '%;background:' + col + '"></i></span></button>';
         }).join('') : '<div class="rtile"><span class="t-small">Nothing delivered in this period yet.</span></div>';
-        $('#assetNote').innerHTML = assetsNote(v, sum);
+        $('#assetNote').innerHTML = assetsNote(v, pl, pre);
       }
       paint(order[0]);
       $$('#assetRange button').forEach(function (b) {
@@ -964,15 +977,20 @@
         sec('Tool by tool', table(['Platform', 'Usage', 'Change' + (pn ? ' vs ' + esc(pn) : ''), 'Annual cost', 'How usage is checked'], rows), 'Only platforms counted in the total are included.') + orig('spend') };
     };
 
-    /* Assets delivered, in full: by region and quarter, by project type, the biggest deliveries, and how it is counted. */
+    /* Assets delivered, in full: Project regions and Asset counts by quarter, by project type, the biggest deliveries, and how it is counted. */
     DET.assets = function () {
-      var G = AM.GROUPS, Q = AM.QUARTERS.map(function (q) { return q.key; }), vO = ASUM.views.overall;
-      function grp(v, name) { return v.groups.filter(function (x) { return x.group === name; })[0] || { assets: 0, projects: 0, share: 0 }; }
-      var present = G.filter(function (name) { var x = grp(vO, name); return x.projects > 0 || x.assets > 0; });
+      var P = AM.PLACES, Q = AM.QUARTERS.map(function (q) { return q.key; }), vO = ASUM.views.overall;
+      function cell(k, name) { return AM.placeSummary(ASUM, k).filter(function (x) { return x.group === name; })[0] || { assets: 0, projects: 0, share: 0 }; }
+      var present = P.filter(function (name) { var x = cell('overall', name); return x.projects > 0 || x.assets > 0; });
+      function lnk(name) { return '<button class="link" type="button" data-more="assetsregion:' + esc(name) + '">' + esc(AM.PLACE_LABEL[name]) + '</button>'; }
       var rows = present.map(function (name) {
-        return row(['<b>' + esc(AM.GROUP_LABEL[name]) + '</b>'].concat(Q.map(function (k) { return grp(ASUM.views[k], name).assets; }), ['<b>' + grp(vO, name).assets + '</b>', grp(vO, name).share + '%']));
+        return row([lnk(name)].concat(Q.map(function (k) { return cell(k, name).assets; }), ['<b>' + cell('overall', name).assets + '</b>', cell('overall', name).share + '%']));
       });
       rows.push(row(['<b>Total (each project once)</b>'].concat(Q.map(function (k) { return '<b>' + ASUM.views[k].assets + '</b>'; }), ['<b>' + vO.assets + '</b>', ''])));
+      var projRows = present.map(function (name) {
+        return row([lnk(name)].concat(Q.map(function (k) { return cell(k, name).projects; }), ['<b>' + cell('overall', name).projects + '</b>']));
+      });
+      projRows.push(row(['<b>Total (each project once)</b>'].concat(Q.map(function (k) { return '<b>' + ASUM.views[k].projects + '</b>'; }), ['<b>' + vO.projects + '</b>'])));
       var typeCell = function (v, t) { return v.types.filter(function (y) { return y.type === t; })[0] || { projects: 0, assets: 0 }; };
       var typeRows = AM.TYPES.map(function (t) {
         return row(['<b>' + esc(t) + '</b>'].concat(Q.map(function (k) { var x = typeCell(ASUM.views[k], t); return x.assets + ' <span class="t-small">from ' + nProj(x.projects) + '</span>'; }),
@@ -990,40 +1008,80 @@
         'Assets are the number in Asset count project roll up (XCF) on the project, the total assets across it. A completed project with a count of 0 made no assets, so it adds nothing to the total but still counts as a completed project.',
         'Only Micro (BAU), Roadmap and XCF initiative projects are counted. Projects with no Project type are not.',
         'Region comes from Regions (XCF) for Micro (BAU) and from Applicable Regions for Roadmap, and from the other one when that is empty. AU and NZ are shown separately; IM is every other named region; Global-tagged and no-region work are shown on their own.',
-        'A project tagged to regions in more than one group (for example US and UK) is counted once, under Multiple regions, so the regions add up to the total. A project for both AU and NZ is in Multiple regions.',
+        'A project tagged to regions in more than one group (for example US and UK) is counted once, under Multiple regions, so the regions add up to the total. A project for both AU and NZ is in Multiple regions. This comes from the region tags the projects already have in Asana, so there is nothing extra to fill in.',
+        'A combination of regions that ' + AM.COMBO_MIN + ' or more projects share gets a button of its own on the card; every other combination is under Other combinations.',
+        'Sprints are not counted. Projects marked in the Assets_Adjustments tab as needing no region (sprints) are left out of every number here: ' + (meta.sprints ? nProj(meta.sprints) + ' completed in these quarters, with ' + meta.sprintAssets + ' assets recorded on them, are set aside.' : 'none completed in these quarters.'),
         'Cancelled projects are not counted: ' + (meta.cancelled || 0) + ' completed in these quarters had a Status (XCF) of Cancelled or a last status update of Dropped.',
         'A short list kept by hand in the Assets_Adjustments tab of the data sheet ' + ((meta.excluded ? 'leaves out ' + nProj(meta.excluded) + ' that made no assets' : 'leaves out nothing yet')) + '.'
       ].map(function (t) { return '<p class="note2">' + esc(t) + '</p>'; }).join('');
-      return { t: 'Assets delivered', s: AM.QUARTERS.map(function (q) { return q.key; }).join(' and ') + ', from completed Micro BAU, Roadmap and XCF initiative projects.', h:
+      return { t: 'Assets delivered', s: Q.join(' and ') + ', from completed Micro BAU, Roadmap and XCF initiative projects.', h:
         stats([[vO.assets, 'Overall', 'var(--ink)'], [ASUM.views[Q[0]].assets, Q[0], 'var(--blue-ink)'], [ASUM.views[Q[1]].assets, Q[1], 'var(--blue-ink)'],
           [vO.projects, 'Projects completed', 'var(--ink)']]) +
-        sec('By region and quarter', table(['Region'].concat(Q, ['Overall', 'Share of overall']), rows)) +
+        sec('Project regions', table(['Region'].concat(Q, ['Overall']), projRows), 'Projects completed, each counted once. Click a region to see every project.') +
+        sec('Asset counts', table(['Region'].concat(Q, ['Overall', 'Share of overall']), rows), 'The assets from those projects, by region and quarter.') +
         sec('By project type', table(['Project type'].concat(Q, ['Overall']), typeRows)) +
         sec('Biggest deliveries', big.length ? table(['Project', 'Type', 'Completed', 'Regions', 'Assets'], big) : '<p class="note2">No completed project has delivered any assets yet.</p>',
           'One project can be most of a period, so it is worth seeing what is behind the total.') +
         sec('How this is counted', how) };
     };
-    /* The projects tagged to more than one region group: they sit under Multiple regions on the card, and this shows which regions
-       each one covers and links it to Asana. Worked out from the region tags the projects already have. */
-    DET.assetsmulti = function () {
-      var Q = AM.QUARTERS.map(function (q) { return q.key; }), vO = ASUM.views.overall;
-      var list = AM.multiRegion(ASUM, 'overall');
-      var nw = function (t) { return '<span style="white-space:nowrap">' + t + '</span>'; };
-      var byCombo = {}; list.forEach(function (r) { var c = byCombo[r.combo] || (byCombo[r.combo] = { combo: r.combo, assets: 0, projects: 0 }); c.assets += r.assets; c.projects += 1; });
-      var combos = Object.keys(byCombo).map(function (k) { return byCombo[k]; }).sort(function (a, b) { return b.assets - a.assets; });
-      var comboRows = combos.map(function (c) { return row(['<b>' + esc(c.combo) + '</b>', nProj(c.projects), '<b>' + c.assets + '</b>']); });
-      var rows = list.map(function (r) {
-        return row(['<a href="' + assetUrl(r.gid) + '" target="_blank" rel="noopener">' + esc(r.name || r.gid) + '</a>', nw(esc(r.owner || 'No owner')), nw(assetDay(r.date)), nw(esc(r.quarter)), esc(r.combo), r.assets ? '<b>' + r.assets + '</b>' : '–'],
-          ' data-group="multi" data-pane="' + esc(r.quarter) + '"');
-      });
-      var inMulti = function (k) { var m = ASUM.views[k].groups.filter(function (x) { return x.group === 'Multiple'; })[0]; return m ? m.assets : 0; };
-      return { t: 'Projects covering more than one region', s: nProj(list.length) + ' completed in ' + Q.join(' and ') + ' cover more than one region. Each is counted once, under Multiple regions.', h:
-        stats([[inMulti('overall'), 'Assets, overall', 'var(--ink)'], [inMulti(Q[0]), Q[0], 'var(--blue-ink)'], [inMulti(Q[1]), Q[1], 'var(--blue-ink)'], [list.length, 'Projects', 'var(--ink)']]) +
-        sec('Which regions they cover', combos.length ? table(['Regions', 'Projects', 'Assets'], comboRows) : '<p class="note2">No project covers more than one region.</p>',
-          'A project for both AU and NZ is here, as is Global-tagged work together with a named region.') +
-        sec('The projects', list.length ? segc('multi', [['all', 'Overall']].concat(Q.map(function (k) { return [k, k]; }))) + table(['Project', 'Owner', 'Completed', 'Quarter', 'Regions', 'Assets'], rows) : '<p class="note2">No project covers more than one region.</p>',
-          'This comes from the region tags the projects already have in Asana, so there is nothing extra to fill in.') };
+
+    /* The complete project list behind one card of Assets delivered (a region or Multiple regions), each project linked to
+       Asana. It comes from the region tags the projects already have, so there is nothing extra to fill in. */
+    var A_TITLE = { Multiple: 'Projects covering more than one region', Global: 'Global-tagged projects' };
+    var A_INTRO = {
+      US: 'for the US only', UK: 'for the UK only', AU: 'for AU only', NZ: 'for NZ only',
+      IM: 'for IM only (every other named region, with no US, UK, AU, NZ or Global tag)', Global: 'tagged Global, with no named region',
+      Multiple: 'covering more than one region'
     };
+    function aRegions(r) { return r.place === 'Multiple' ? r.combo : (r.tags.length ? r.tags.join(', ') : AM.PLACE_LABEL[r.place]); }
+    function aTable(list, name) {
+      var Q = AM.QUARTERS.map(function (q) { return q.key; }), nw = function (t) { return '<span style="white-space:nowrap">' + t + '</span>'; };
+      var rows = list.map(function (r) {
+        return row(['<a href="' + assetUrl(r.gid) + '" target="_blank" rel="noopener">' + esc(r.name || r.gid) + '</a>', nw(esc(r.owner || 'No owner')), nw(esc(r.type)), nw(assetDay(r.date)), nw(esc(r.quarter)), r.place === 'Multiple' ? nw(esc(aRegions(r))) : esc(aRegions(r)), r.assets ? '<b>' + r.assets + '</b>' : '–'],
+          ' data-group="' + name + '" data-pane="' + esc(r.quarter) + '"');
+      });
+      return segc(name, [['all', 'Overall']].concat(Q.map(function (k) { return [k, k]; }))) + table(['Project', 'Owner', 'Type', 'Completed', 'Quarter', 'Regions', 'Assets'], rows);
+    }
+    function aStats(cellOf) {
+      var Q = AM.QUARTERS.map(function (q) { return q.key; }), o = cellOf('overall');
+      return stats([[o.projects, 'Projects overall', 'var(--ink)'], [o.assets, 'Assets overall', 'var(--ink)'], [cellOf(Q[0]).projects, 'Projects, ' + Q[0], 'var(--blue-ink)'], [cellOf(Q[1]).projects, 'Projects, ' + Q[1], 'var(--blue-ink)']]);
+    }
+    function regionDET(place) {
+      return function () {
+        var Q = AM.QUARTERS.map(function (q) { return q.key; }), label = AM.PLACE_LABEL[place];
+        var list = AM.projectsIn(ASUM, 'overall', place);
+        var cellOf = function (k) { return AM.placeSummary(ASUM, k).filter(function (x) { return x.group === place; })[0] || { assets: 0, projects: 0 }; };
+        var extra = '';
+        if (place === 'Multiple') {
+          var cb = AM.comboSummary(ASUM, 'overall');
+          var cr = cb.all.map(function (c) {
+            return row(['<button class="link" type="button" data-more="assetscombo:' + esc(c.key) + '">' + esc(c.label) + '</button>', nProj(c.projects), '<b>' + c.assets + '</b>', c.often ? chip('Has its own button', 'blue') : '<span class="t-small">In Other combinations</span>']);
+          });
+          extra = sec('Which regions they cover', cr.length ? table(['Regions', 'Projects', 'Assets', 'On the card'], cr) : '<p class="note2">No project covers more than one region.</p>',
+            'A combination that ' + AM.COMBO_MIN + ' or more projects share gets a button of its own on the card. Click one to see just those projects.');
+        }
+        return { t: A_TITLE[place] || (label + ' projects'), s: nProj(list.length) + ' completed in ' + Q.join(' and ') + ' ' + A_INTRO[place] + (place === 'Multiple' ? '. Each is counted once, under Multiple regions.' : '. Each is counted once.'), h:
+          aStats(cellOf) + extra +
+          sec('The projects', list.length ? aTable(list, 'reg') : '<p class="note2">No completed project is here yet.</p>',
+            'Every project in this card, each linked to Asana. This comes from the region tags the projects already have, so there is nothing extra to fill in.') };
+      };
+    }
+    function comboDET(key) {
+      return function () {
+        var Q = AM.QUARTERS.map(function (q) { return q.key; });
+        var list = AM.projectsIn(ASUM, 'overall', 'Multiple', key);
+        var other = key === 'other';
+        var one = AM.comboSummary(ASUM, 'overall').all.filter(function (c) { return c.key === key; })[0];
+        var label = other ? 'Other combinations' : (one ? one.label : key);
+        var cellOf = function (k) { var cb = AM.comboSummary(ASUM, k); return (other ? cb.other : cb.all.filter(function (c) { return c.key === key; })[0]) || { projects: 0, assets: 0 }; };
+        return { t: other ? 'Other combinations of regions' : label + ': projects covering these regions', s: nProj(list.length) + ' completed in ' + Q.join(' and ') + (other ? ' with a combination of regions that fewer than ' + AM.COMBO_MIN + ' projects share, so it has no button of its own.' : ' covering exactly ' + label + '. Each is counted once, under Multiple regions.'), h:
+          aStats(cellOf) +
+          sec('The projects', list.length ? aTable(list, 'reg') : '<p class="note2">No completed project is here yet.</p>',
+            'Every project in this combination, each linked to Asana.') +
+          '<p class="note2"><button class="link" type="button" data-more="assetsregion:Multiple">See all the projects covering more than one region</button></p>' };
+      };
+    }
+
     /* The completed projects with no region on them, each linked to Asana with the field to fill in, so they can be fixed at the
        source. They are counted (their assets are in the total) but sit under No region in the regional split. */
     DET.assetsnoregion = function () {
@@ -1040,8 +1098,14 @@
           [assetsIn, 'Assets in these projects', 'var(--ink)']]) +
         sec('Projects to fill in', list.length ? segc('noreg', [['all', 'Overall']].concat(Q.map(function (k) { return [k, k]; }))) + table(['Project', 'Owner', 'Type', 'Completed', 'Quarter', 'Assets', 'Field to fill in'], rows)
           : '<p class="note2">Every completed project has a region.</p>',
-          'Open the project in Asana and fill in the region (Applicable Regions for a Roadmap project, Regions (XCF) for the rest; either one works). Sprint projects are left off, here and under No region. Their assets already count in the total; the regional split updates after the next daily refresh.') };
+          'Open the project in Asana and fill in the region (Applicable Regions for a Roadmap project, Regions (XCF) for the rest; either one works). Sprint projects are not counted at all, so they are not listed here. The regional split updates after the next daily refresh.') };
     };
+    /* One dialog per card of Assets delivered: a region, Multiple regions (also kept under its old name), and each combination. */
+    AM.PLACES.forEach(function (p) { DET['assetsregion:' + p] = regionDET(p); });
+    DET['assetsregion:No region'] = DET.assetsnoregion;
+    DET.assetsmulti = DET['assetsregion:Multiple'];
+    AM.comboSummary(ASUM, 'overall').all.forEach(function (c) { DET['assetscombo:' + c.key] = comboDET(c.key); });
+    DET['assetscombo:other'] = comboDET('other');
     /* Briefs in review is still a work-in-progress card: the mockup's own sample numbers, shown as sample */
     DET.briefs = function () {
       var rows = [['US', '4 days'], ['UK', '3 days'], ['ANZ', '3 days'], ['US', '2 days'], ['IM', '2 days'], ['UK', '1 day'], ['ANZ', '1 day'], ['US', '1 day'], ['IM', 'Today']].map(function (r, i) { return row(['<b>XCF-0000</b> Sample brief ' + (i + 1), r[0], r[1], chip('Waiting on review', 'blue')]); });

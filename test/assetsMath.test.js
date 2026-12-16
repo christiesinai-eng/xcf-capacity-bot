@@ -77,14 +77,15 @@ test('a Micro project with only Applicable Regions filled in (and a Roadmap one 
   assert.equal(v.noRegion, 1);
 });
 
-test('ignore_region keeps a project off the no-region list and the No region tile (sprints have none) but it still counts in the totals', () => {
-  const rows = [row({ gid: 's', name: 'XCF-14516 Sprint | 9th - 13th Nov', type: 'XCF initiative', assets: null }), row({ gid: 'x', name: 'XCFP-1 | Real work', assets: 2 })];
+test('ignore_region marks a sprint: it is left out of every number and counted aside, so it is never chased for a region', () => {
+  const rows = [row({ gid: 's', name: 'XCF-14516 Sprint | 9th - 13th Nov', type: 'XCF initiative', assets: 5 }), row({ gid: 'x', name: 'XCFP-1 | Real work', assets: 2 })];
   const s = A.summarise(rows, [{ match: 'Sprint |', action: 'ignore_region', reason: 'sprints have no region' }]);
-  assert.equal(s.views.overall.noRegion, 1, 'the card counts only the one still expected to have a region');
+  assert.equal(s.views.overall.noRegion, 1, 'only the one still expected to have a region');
   assert.deepEqual(A.withoutRegion(s, 'overall').map((r) => r.name), ['XCFP-1 | Real work']);
-  assert.equal(g(s.views.overall, 'No region').projects, 1, 'only the one still expected to have a region sits under No region');
-  assert.equal(s.views.overall.projects, 2, 'both projects count');
-  assert.equal(s.views.overall.assets, 2);
+  assert.equal(g(s.views.overall, 'No region').projects, 1);
+  assert.equal(s.views.overall.projects, 1, 'the sprint is not a project that counts');
+  assert.equal(s.views.overall.assets, 2, 'and its assets are not in the total');
+  assert.deepEqual([s.meta.sprints, s.meta.sprintAssets], [1, 5], 'it is counted aside so the page can say so');
 });
 
 test('regions are grouped US, UK, AU, NZ, IM (every other named region), Global; none is its own group', () => {
@@ -286,4 +287,83 @@ test('withoutRegion lists the completed projects with no region tag, with the fi
   assert.equal(s.views['FY27 Q3'].noRegion, 1);
   assert.deepEqual(A.withoutRegion(s, 'FY27 Q3').map((r) => r.name), ['Micro none']);
   assert.deepEqual(A.withoutRegion(s, 'nope'), []);
+});
+
+// ---- places, combination buttons and project lists (Assets delivered: Project regions / Asset counts) ----
+const sprintAdj = [{ match: 'Sprint |', action: 'ignore_region', reason: 'sprints have no region' }];
+const mixed = () => [
+  row({ gid: 'us1', name: 'US one', assets: 4, regMicro: ['US'] }),
+  row({ gid: 'us2', name: 'US two', assets: 0, regMicro: ['US'] }),
+  row({ gid: 'an1', name: 'ANZ one', assets: 3, regMicro: ['AU', 'NZ'] }),
+  row({ gid: 'an2', name: 'ANZ two', assets: 5, regMicro: ['ANZ'] }),                        // a tag called ANZ is AU + NZ
+  row({ gid: 'an3', name: 'ANZ three', assets: 1, regMicro: ['NZ', 'AU'], completedAt: '2026-10-07T03:00:00Z' }),
+  row({ gid: 'ul1', name: 'US UK AU', assets: 6, regMicro: ['US', 'UK', 'AU'] }),
+  row({ gid: 'ug1', name: 'US Global', assets: 9, regMicro: ['US', 'Global'] }),
+  row({ gid: 'sp1', name: 'XCF-1 Sprint | 1st - 5th', assets: 7, regMicro: [] }),
+  row({ gid: 'sp2', name: 'XCF-2 Sprint | 8th - 12th', assets: null, regMicro: [] }),
+  row({ gid: 'nr1', name: 'No region yet', assets: 2, regMicro: [] }),
+];
+
+test('placeSummary: every project is in one place, so the places add up to the total in assets and in projects', () => {
+  const s = A.summarise(mixed(), sprintAdj);
+  ['overall', 'FY27 Q2', 'FY27 Q3'].forEach((k) => {
+    const p = A.placeSummary(s, k), v = s.views[k];
+    assert.equal(p.reduce((a, x) => a + x.assets, 0), v.assets, k + ': assets add up');
+    assert.equal(p.reduce((a, x) => a + x.projects, 0), v.projects, k + ': projects add up');
+  });
+  const p = A.placeSummary(s, 'overall');
+  const at = (n) => p.find((x) => x.group === n) || { assets: 0, projects: 0 };
+  assert.equal(p.some((x) => x.group === 'Sprints'), false, 'sprints are left out, not shown as a place');
+  assert.equal(at('No region').projects, 1, 'only the project still expected to have a region sits under No region');
+  assert.equal(at('Multiple').projects, 5);
+  assert.equal(at('US').projects, 2, 'a project with a count of 0 is still a project');
+  assert.deepEqual(p.map((x) => x.group), ['US', 'Multiple', 'No region'], 'only places with something in them, in the usual order');
+  assert.equal(Math.round(p.reduce((a, x) => a + x.share, 0)), 100);
+});
+
+test('sprints are left out of the totals and counted aside', () => {
+  const s = A.summarise(mixed(), sprintAdj);
+  const v = s.views.overall;
+  assert.equal(v.assets, 30, 'the total no longer counts the sprints (37 with their 7 assets)');
+  assert.equal(v.projects, 8);
+  assert.deepEqual([s.meta.sprints, s.meta.sprintAssets], [2, 7]);
+});
+
+test('comboSummary: a combination shared by COMBO_MIN projects or more gets a button; the rest are Other combinations; the buttons do not change with the period', () => {
+  const s = A.summarise(mixed(), sprintAdj);
+  const all = A.comboSummary(s, 'overall');
+  assert.equal(A.COMBO_MIN, 2);
+  assert.deepEqual(all.often.map((c) => [c.label, c.projects, c.assets]), [['AU + NZ', 3, 9]]);
+  assert.deepEqual(all.other.combos.map((c) => c.label).sort(), ['US + Global', 'US + UK + AU']);
+  assert.equal(all.other.projects, 2);
+  assert.equal(all.other.assets, 15);
+  const q3 = A.comboSummary(s, 'FY27 Q3');
+  assert.deepEqual(q3.often.map((c) => c.key), ['AU+NZ'], 'the same buttons in every period');
+  assert.deepEqual(q3.often.map((c) => c.projects), [1], 'with that period\'s count');
+  assert.equal(A.comboSummary(s, 'FY27 Q2').often[0].projects, 2);
+  assert.deepEqual(A.comboSummary(s, 'nope').often.map((c) => c.projects), [0]);
+  const sum = all.often.concat([all.other]).reduce((a, c) => a + c.projects, 0);
+  assert.equal(sum, A.placeSummary(s, 'overall').find((x) => x.group === 'Multiple').projects, 'the buttons and Other combinations add up to Multiple regions');
+});
+
+test('projectsIn lists every completed project behind a tile, biggest first, with its Asana gid, regions covered and quarter', () => {
+  const s = A.summarise(mixed(), sprintAdj);
+  assert.deepEqual(A.projectsIn(s, 'overall', 'US').map((r) => [r.name, r.assets]), [['US one', 4], ['US two', 0]]);
+  const anz = A.projectsIn(s, 'overall', 'Multiple', 'AU+NZ');
+  assert.deepEqual(anz.map((r) => r.name), ['ANZ two', 'ANZ one', 'ANZ three']);
+  assert.deepEqual(anz.map((r) => r.combo), ['AU + NZ', 'AU + NZ', 'AU + NZ']);
+  assert.equal(anz[0].gid, 'an2');
+  assert.equal(anz[2].quarter, 'FY27 Q3');
+  assert.equal(anz[0].quarter, 'FY27 Q2');
+  assert.deepEqual(A.projectsIn(s, 'overall', 'Multiple', 'other').map((r) => r.name), ['US Global', 'US UK AU']);
+  assert.equal(A.projectsIn(s, 'overall', 'Multiple').length, 5);
+  assert.deepEqual(A.projectsIn(s, 'FY27 Q3', 'Multiple', 'AU+NZ').map((r) => r.name), ['ANZ three']);
+  assert.deepEqual(A.projectsIn(s, 'overall', 'Sprints'), [], 'sprints are not a place');
+  assert.deepEqual(A.projectsIn(s, 'nope', 'US'), []);
+  assert.deepEqual(A.projectsIn(s, 'overall', 'Global'), []);
+});
+
+test('tagsOf gives the region tags as typed in Asana, trimmed and without repeats', () => {
+  assert.deepEqual(A.tagsOf(row({ regMicro: ['Global (All Markets) ', 'Global (All Markets) ', ' '] })), ['Global (All Markets)']);
+  assert.deepEqual(A.tagsOf(row({ type: 'Roadmap', regRoadmap: ['RoAsia (ID, PH, HK)'], regMicro: ['US'] })), ['RoAsia (ID, PH, HK)']);
 });
