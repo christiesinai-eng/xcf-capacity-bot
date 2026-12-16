@@ -29,12 +29,18 @@ A redeploy is only for a change to the page (a card, tab, chart, column or style
 node src/index.js --once
 ```
 
-Then deploy the file it just wrote (`reports/xcf-report-YYYY-MM-DD.html`, today's NZT date) using the
-`mcp__Xero_Deploy__deploy_app` tool, following the `dashboard-accelerator` skill from the `ai-accelerator` plugin:
+Then deploy the file it just wrote (`reports/xcf-report-YYYY-MM-DD.html`, today's NZT date, passed as an absolute
+`index_html_path`) using the `mcp__Shipyard_Deploy__deploy_app` tool, following the `shipyard-dashboard` skill from the
+`shipyard-skills` plugin. Deploys now go through Shipyard (moved from the old Xero Deploy connector and AI Accelerator
+plugin in Dec 2026). The old connector is not supported. If the `Shipyard Deploy` tools are missing, install the
+**Shipyard Deploy** extension and the **Shipyard** plugin, then fully quit and reopen Claude (a new connector does not
+load into a running session).
 
+- `skill`: `shipyard-dashboard@1.0.3` (the version string in the skill; pass it on every `deploy_app` call)
 - `app_name`: `xcf-workflow` (never `xcf-capacity-report`, and never a new name)
 - `team`: `design`
 - `auth_mode`: `okta` (open to Xero staff, no allowlist; don't change it)
+- `description`: leave it out, so the directory description is kept
 - `sheets`: `{ sheet_url: "https://docs.google.com/spreadsheets/d/1O_NgLKn_0TaYDc6YvkMvfdvejg-p3T-IKClazq6Hk9U/edit", ranges: <SheetAdapter.RANGES> }`,
   with the ranges from `node -e "console.log(JSON.stringify(require('./src/sheetAdapter').RANGES))"`. Leave `sheets`
   out, or send the wrong ranges, and the live page loses its data.
@@ -46,9 +52,13 @@ Okta code and invalidate the previous link. When it is live, run `sheet_status`:
 `needs_reconnect`, run `connect_sheet` (the user signs in with a Google account that can open the sheet). Then open the
 live page: the header should read "Data: live from the Google Sheet", not "built into this page".
 
-If the deploy comes back `queued_for_review`, the app owner (Christie) has to click Approve in a Slack DM from the
-deploy platform. Tell the user and don't retry. If a deploy breaks the page, restore the previous version in the
-Dashboard Directory (https://dashboard-directory.dashboard.xero.dev, the app, Manage, Show versions, Restore).
+The app keeps its `xcf-workflow.dashboard.xero.dev` address (only new Shipyard apps get `*.shipyard.xero.dev`). After a
+deploy, `get_status` shows `last_deployed` and `last_updated_by`; it reads `live` once the scan finishes.
+
+If the deploy comes back `queued_for_review`, it is held for a human check and the user gets a Slack DM saying what
+to do. Tell the user and don't retry; `#help-shipyard` is the place to ask if it sits. If a deploy breaks the page,
+rebuild from the last good commit and redeploy it. The Shipyard Dashboard Directory (https://shipyard.xero.dev, the app,
+Manage) is where the owner manages the app; the Shipyard skill does not document a version Restore, so don't rely on one.
 
 Deploys fail intermittently with a bare `deploy_failed`. Retrying once is the right
 first move — it usually succeeds. Don't start debugging the HTML until a second

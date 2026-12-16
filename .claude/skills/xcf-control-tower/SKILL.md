@@ -14,7 +14,7 @@ description: >
 
 The XCF Capacity Control Tower is a daily HTML dashboard for The Creative Foundry (XCF) team
 at Xero. It pulls live data from Asana and Slack, injects it into a self-rendering HTML template,
-and deploys to an internal Xero dashboard URL via the Xero Deploy MCP tool.
+and deploys to an internal Xero dashboard URL via the Shipyard Deploy MCP tool.
 
 > **Read this first (updated 3 Dec 2026).** This skill was written for the old XCF Capacity Control Tower
 > (`xcf-capacity-report`). The same code now builds **XCF Workflow**, which replaced it. Differences that matter:
@@ -32,7 +32,7 @@ A kick-off prompt for new maintainers is in `PICKUP_PROMPT.md`.
 ```
 node src/index.js --once
 ```
-Then deploy the generated file via `mcp__Xero_Deploy__deploy_app` to `xcf-workflow` (settings under "How to Deploy").
+Then deploy the generated file via `mcp__Shipyard_Deploy__deploy_app` to `xcf-workflow` (settings under "How to Deploy").
 
 ---
 
@@ -411,16 +411,18 @@ Only when the page itself changed. Data refreshes need no deploy.
    node src/index.js --once
    ```
 2. `get_status` for `xcf-workflow` (team `design`) to confirm the owner, auth mode and state.
-3. Deploy via Xero Deploy MCP (follow the `dashboard-accelerator` skill):
+3. Deploy via the Shipyard Deploy MCP (follow the `shipyard-dashboard` skill from the `shipyard-skills` plugin):
+   - `skill: shipyard-dashboard@1.0.3` (pass it on every `deploy_app` call)
    - `app_name: xcf-workflow` (never `xcf-capacity-report`, never a new name)
    - `team: design`
    - the built `reports/xcf-report-YYYY-MM-DD.html` (today's NZT date) as the page
    - `auth_mode: okta` (no allowlist; don't change it)
+   - leave `description` out, so the directory description is kept
    - `sheets: { sheet_url: <the data sheet>, ranges: <SheetAdapter.RANGES> }`, with the ranges from
      `node -e "console.log(JSON.stringify(require('./src/sheetAdapter').RANGES))"`. Without it the live page loses its data.
 4. Approve the Okta prompt at the URL shown
 5. Wait ~5-7 minutes for the scan, then check `get_status` once (each call can issue a new Okta code). If it is held as
-   `queued_for_review`, Christie, as owner, approves it in a Slack DM.
+   `queued_for_review`, tell the user and don't retry: they get a Slack DM saying what to do (`#help-shipyard` if it sits).
 6. `sheet_status` should say `connected`; if `needs_reconnect`, run `connect_sheet`. The page header should read
    "Data: live from the Google Sheet".
 
@@ -554,7 +556,7 @@ You can use these as a starting point when making similar changes.
   `.gid` was requested fails silently and returns nothing. Match on gid.
 
 **Deploy refused with `load_skill_first`:**
-- Pass `skill: "dashboard-accelerator@3.4"` (or the version the ai-accelerator plugin gives you) on `deploy_app`. Required since Oct 2026.
+- Pass `skill: "shipyard-dashboard@1.0.3"` (or the version the shipyard-skills plugin gives you) on `deploy_app`. Required on every deploy.
 
 **Deploy returns `needs_external_confirmation`:**
 - Something in the page references an external domain. Request comments are the usual

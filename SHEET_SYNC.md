@@ -161,7 +161,7 @@ row (`commentsStampFormula()` in `scripts/glean-extra-formulas.js`; blank while 
 **Steps (first as a private app, then open it up).**
 
 1. Build from the merged `go-live` tree (`node src/index.js --once`) so the built-in fallback data is today's.
-2. `deploy_app` as `xcf-workflow` (team `design`, skill `dashboard-accelerator@3.4`) with
+2. `deploy_app` as `xcf-workflow` (team `design`, skill `shipyard-dashboard@1.0.3`) with
    `sheets: { sheet_url: <the sheet>, ranges: RANGES }` and `auth_mode: "allowlist"` for the owner only, so it can be
    checked before anyone else sees it. Then `connect_sheet`, approve Google's read-only consent as someone who can open the
    sheet, and `sheet_status` until `connected: true`.
@@ -178,7 +178,7 @@ Done once, after the owner agrees. The page already contains the loader; this is
 
 1. Merge the `sheet-data-layer` branch into the shared folder's copy. Run the tests and both parity checks.
 2. `node src/index.js --once`, then the daily refresh above, so the sheet is current.
-3. `deploy_app` (with the `dashboard-accelerator@2.14` skill, as for any deploy) with
+3. `deploy_app` (with the `shipyard-dashboard` skill, as for any deploy) with
    `sheets: { sheet_url: "https://docs.google.com/spreadsheets/d/1O_NgLKn_0TaYDc6YvkMvfdvejg-p3T-IKClazq6Hk9U/edit", ranges: <TABS from src/sheetAdapter.js> }`.
    Declaring a sheet defaults the app to `auth: allowlist`, which changes who can open it. Check before you
    deploy, and pass `auth_mode` deliberately.
@@ -188,8 +188,8 @@ Done once, after the owner agrees. The page already contains the loader; this is
    previous version.
 6. Change the two scheduled tasks to the prompts in `scheduled-tasks/` (the daily one stops deploying and writes the
    sheet; the Monday one also adds new summaries to `Notes`), then click **Run now** once on each and approve the
-   Google Sheets tools when asked. Deploy only when the page itself changes. Use `skill: dashboard-accelerator@3.4`
-   for deploys (the daily task's old prompt says 2.14).
+   Google Sheets tools when asked. Deploy only when the page itself changes. Use `skill: shipyard-dashboard@1.0.3`
+   for deploys (the daily task's old prompt names an older Xero Deploy skill version).
 7. Optional: a Glean agent can fill the four task tabs from Asana, see `GLEAN_SYNC.md`.
 
 ## Checks you can run

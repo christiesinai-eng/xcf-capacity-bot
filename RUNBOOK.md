@@ -69,10 +69,11 @@ The other values in `.env.example` are ids, not secrets, and are already filled 
 **Who is in which POD is not set here any more** — see `config/pod-map.json` below.
 
 **4. Get added as a maintainer** of the `xcf-workflow` app, so you can deploy. Ask Christie —
-she adds you with `set_maintainers` (app `xcf-workflow`, team `design`). You also need the Xero Deploy connector, from
-the `ai-accelerator` plugin (Claude Desktop: Settings → Plugins → Browse → "AI Accelerator" → Install, then restart;
-Claude Code: `/plugin marketplace add xero-internal/skills-ai-accelerators`, then
-`/plugin install ai-accelerator@skills-ai-accelerators`), and the Xero VPN. Maintainers can deploy and reconnect the
+she adds you with `set_maintainers` (app `xcf-workflow`, team `design`). You also need the Shipyard Deploy connector and
+the `shipyard-skills` plugin (Claude Desktop: Settings → Extensions → "Shipyard Deploy" → Install, then Settings → Plugins →
+Browse → "Shipyard" → Install, then quit and reopen Claude, and remove the old Xero Deploy extension if you have it;
+Claude Code: `/plugin marketplace add xero-internal/skills-marketplace`, then
+`/plugin install shipyard-skills@xero-marketplace`), and the Xero VPN. Maintainers can deploy and reconnect the
 sheet; only Christie, as owner, can archive or transfer the app.
 
 **5. Verify it works.**
