@@ -14,7 +14,7 @@ description: >
 
 The XCF Capacity Control Tower is a daily HTML dashboard for The Creative Foundry (XCF) team
 at Xero. It pulls live data from Asana and Slack, injects it into a self-rendering HTML template,
-and deploys to an internal Xero dashboard URL via the Xero Deploy MCP tool.
+and deploys to an internal Xero dashboard URL via the Shipyard Deploy MCP tool.
 
 **Live URL:** https://xcf-capacity-report.dashboard.xero.dev (Xero VPN required)
 **Working copy:** the shared Drive folder `Shared drives/XCF @ Xero/Platforms Licences/Claude/xcf-capacity-bot`
@@ -26,7 +26,8 @@ maintainers is in `PICKUP_PROMPT.md`.
 ```
 node src/index.js --once
 ```
-Then deploy the generated file via `mcp__Xero_Deploy__deploy_app`.
+Then deploy the generated file via `mcp__Shipyard_Deploy__deploy_app` (see "How to Deploy" below;
+this app is being retired in favour of `xcf-workflow`).
 
 ---
 
@@ -380,13 +381,23 @@ of it.
    ```
    node src/index.js --once
    ```
-2. Deploy via Xero Deploy MCP:
+2. Deploy via the Shipyard Deploy MCP (`mcp__Shipyard_Deploy__deploy_app`, following the
+   `shipyard-dashboard` skill from the `shipyard-skills` plugin; if the tools are missing,
+   install the Shipyard Deploy extension and the Shipyard plugin, then fully quit and reopen Claude):
+   - `skill: shipyard-dashboard@1.0.3`
    - `team: creative-foundry`
    - `app_name: xcf-capacity-report`
-   - `index_html_path: reports/xcf-report-YYYY-MM-DD.html`
+   - `index_html_path`: absolute path of `reports/xcf-report-YYYY-MM-DD.html`
    - `auth_mode: okta`
+   - leave `description` out so the directory description is kept
 3. Approve the Okta prompt at the URL shown
-4. Wait ~5-7 minutes for the scan to complete — poll `get_status` to confirm
+4. Wait ~5-7 minutes for the scan to complete — check `get_status` once after a few minutes
+   (each call can issue a new Okta code and invalidate the previous link)
+
+A Shipyard deploy to `xcf-capacity-report` has not been tried, and this app is being retired:
+the live dashboard is `xcf-workflow` (team `design`), deployed from the `xcf-workflow-golive`
+project. Never deploy this report over `xcf-workflow`. If a deploy comes back
+`queued_for_review`, tell the user and don't retry (`#help-shipyard`).
 
 ---
 

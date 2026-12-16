@@ -17,16 +17,38 @@ it over re-deriving how a tab works.
 node src/index.js --once
 ```
 
-Then deploy the file it just wrote using the `mcp__Xero_Deploy__deploy_app` tool:
+Then deploy the file it just wrote using the `mcp__Shipyard_Deploy__deploy_app` tool,
+following the `shipyard-dashboard` skill from the `shipyard-skills` plugin. Deploys moved
+to Shipyard from the old Xero Deploy connector and AI Accelerator plugin in Dec 2026, and
+the old connector is not supported. If the `Shipyard Deploy` tools are missing, install the
+**Shipyard Deploy** extension and the **Shipyard** plugin, then fully quit and reopen Claude
+(a new connector does not load into a running session).
 
+- `skill`: `shipyard-dashboard@1.0.3` (pass it on every `deploy_app` call)
 - `team`: `creative-foundry`
 - `app_name`: `xcf-capacity-report`
-- `index_html_path`: `reports/xcf-report-YYYY-MM-DD.html` (today's NZT date)
+- `index_html_path`: the absolute path of `reports/xcf-report-YYYY-MM-DD.html` (today's NZT date)
 - `auth_mode`: `okta`
+- `description`: leave it out, so the directory description is kept
+
+**This app is being retired.** The live dashboard is now `xcf-workflow` (team `design`),
+which is deployed from the `xcf-workflow-golive` project, not this one. A Shipyard deploy to
+`xcf-capacity-report` has not been tried, so run `get_status` first and tell the user if
+anything looks different from what is described here. Don't deploy this app's report over
+`xcf-workflow`.
 
 The user has to approve an Okta prompt at the URL the tool returns — surface that URL
 immediately rather than waiting. After approval the scan takes roughly five to seven
-minutes; poll `get_status` rather than assuming it worked.
+minutes; check `get_status` once after a few minutes rather than repeatedly (each call can
+issue a new Okta code and invalidate the previous link). The app keeps its
+`xcf-capacity-report.dashboard.xero.dev` address.
+
+If the deploy comes back `queued_for_review`, it is held for a human check and the user
+gets a Slack DM saying what to do. Tell the user and don't retry; `#help-shipyard` is the
+place to ask if it sits. If a deploy breaks the page, rebuild from the last good commit and
+redeploy it. The Shipyard Dashboard Directory (https://shipyard.xero.dev, the app, Manage)
+is where the owner manages the app; the Shipyard skill does not document a version Restore,
+so don't rely on one.
 
 Deploys fail intermittently with a bare `deploy_failed`. Retrying once is the right
 first move — it usually succeeds. Don't start debugging the HTML until a second
@@ -67,7 +89,7 @@ The path contains spaces and an `@`, so quote it in every shell command.
 - **Commit and push after each change.** Do git operations from one machine at a time.
 - **Never upload files into the folder via the Drive API or website** — it converts `.html`
   and `.md` to Google Docs stubs. Writing through the local folder is fine.
-- **Deploying needs maintainer rights** on the app and an Okta approval from the user.
+- **Deploying needs maintainer rights** on the app (Shipyard `set_maintainers`) and an Okta approval from the user.
 
 **Don't commit generated output or secrets.** `reports/`, `.env`, `node_modules/`, and
 `logs/` are gitignored and should stay that way. `slack-pm-updates-cache.json` is
