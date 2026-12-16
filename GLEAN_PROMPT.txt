@@ -172,10 +172,12 @@ Glean_Overdue_Tasks by due_date, then assignee.
 
 PHASE 5 - WRITE (do this as soon as phase 4 is done)
 Safety check first: if Glean_Tasks would have fewer than 100 rows, or fewer than 15 members have any task row,
-treat it as a bad fetch: write nothing and report STATUS = FAILED. Also read how many rows Glean_Tasks, Glean_Overdue_Tasks
-and Glean_OOO hold now; if one of those would drop to less than half its current rows, write nothing to it and say so.
+treat it as a bad fetch: write nothing and report STATUS = FAILED. Also read how many rows Glean_Tasks and Glean_Overdue_Tasks
+hold now; if one of those would drop to less than half its current rows, write nothing to it and say so.
 This half-rows guard does NOT apply to Glean_Missing_Tasks: it is a short list of problems and can fall a long way in one
 day when a mistake is fixed (on 7 Dec it correctly went from 110 rows to 7). Write it whenever the list check passed.
+It does not apply to Glean_OOO either: that tab has its own guard in phase 6, because its "no leave booked" placeholder
+rows would hide a missing leave list from a plain row count.
 For each of Glean_Overdue_Tasks, Glean_Missing_Tasks and Glean_Tasks, in that order:
  a. Write all the rows in ONE Google Sheets values update, starting at A2, with the value input option RAW (so
     dates and ids stay text). If the action cannot use RAW, stop and report that.
@@ -204,10 +206,31 @@ name + start + end. pod comes from People ("Unknown" if the person is not listed
 c. For every user in team_users who is not hidden_from_ooo_tab, has no row from a or b, and has no entry in
    OOO_Manual (by their full name, or a manual name that is the start of it), add one row with no dates, a blank
    source and no_leave_booked = TRUE.
-If you cannot get vacation dates (source a) even when asking for them by name, do NOT write Glean_OOO at all (a tab
-without the vacation rows is wrong, not just short). Say so in the report and finish.
+LEAVE GUARD (run it BEFORE you write anything to Glean_OOO). It stops an empty leave list from replacing a real one. On
+16 Dec this tab was written with 27 "no leave booked" rows and no leave at all, while 14 people had leave booked, and
+nothing in the run noticed: the old half-rows check counted the placeholder rows, so 35 rows to 27 rows looked fine.
+Rows with no_leave_booked = TRUE are NEVER leave: they do not count towards any number below.
+1. VAC line. Straight after the users action in step a, write one note line:
+   VAC ¦ users returned <n> ¦ users whose object has a vacation_dates key <m> ¦ users with a start and an end <k>
+   A user with no leave has that key empty or null: that still counts for m. A user object with no vacation_dates key at
+   all does not. If n is 0 or m is 0, the vacation dates did not come back: treat that as "vacation dates not available".
+   Never read "nothing came back" as "nobody has leave".
+2. LEAVE line. When the list from a and b is built (after the drops and the duplicate removal, BEFORE step c), write:
+   LEAVE ¦ dated rows <d> (source a <x>, source b <y>) ¦ of those, end_date is today or later <z>
+3. OOOBASE line. Read Glean_OOO A1:F997 now (nothing has written it yet in this run). Count the rows that have a
+   start_date and an end_date of today or later: call that OLDLIVE. Write:
+   OOOBASE ¦ rows in the tab <r> ¦ rows with a start_date <w> ¦ OLDLIVE <o>
+4. Do NOT write Glean_OOO, and leave the tab exactly as it is, if ANY of these is true:
+   - vacation dates not available (step 1);
+   - z is 0 (no leave that is still live was found from either source; with this many people that means the read failed,
+     not that nobody has leave);
+   - OLDLIVE is 3 or more and z is less than half of OLDLIVE (round half up: OLDLIVE 14 needs z of 7 or more).
+   Leave that has really ended falls out of OLDLIVE by itself, because only end dates of today or later count, so a normal
+   day never trips this. If you believe a large genuine drop is the reason, still do not write: say so in the report and a
+   person will decide. When you hold Glean_OOO back, write "OOO NOT WRITTEN: <which test, with the numbers>" in the report,
+   carry on to the STAMP, and do not retry or work around it.
 Columns: name | pod | start_date | end_date | source | no_leave_booked
-Write and read back Glean_OOO the same way as in phase 5.
+If the guard passed, write and read back Glean_OOO the same way as in phase 5.
 
 STAMP (the last step before the report; only after EVERY read-back above has passed)
 Read the range A1:B30 of the Sync_Log tab in ONE read (give that exact range, not just "column A") and find the row whose
@@ -217,12 +240,14 @@ when it was there, so a short or cut-off read is the likely cause). Write the cu
 text in the form YYYY-MM-DDTHH:MM:SSZ (for example 2026-11-23T20:05:00Z), to column B of that row only, with the value
 input option RAW. Never append a row and never change any other cell of Sync_Log. Do not stamp if anything failed, a tab
 was left unwritten or the run is PARTIAL in a way that left a tab unchanged: a missing or old stamp is how the dashboard
-knows this agent has not finished a run. If the tasks_at row is not there, do not create it: say "stamp row missing" in
-the report. This stamp is the one write outside your own tabs that you are allowed.
+knows this agent has not finished a run. The ONE exception: if the only thing left unwritten is Glean_OOO, held back on
+purpose by the LEAVE GUARD in phase 6, stamp as normal (the other four tabs are complete and Glean_OOO still holds its
+last complete content) and make the first report line PARTIAL (OOO held back). If the tasks_at row is not there, do not
+create it: say "stamp row missing" in the report. This stamp is the one write outside your own tabs that you are allowed.
 
 PHASE 7 - REPORT
 Reply with exactly these lines, then anything else that went wrong:
-STATUS: COMPLETE, PARTIAL (parents left: N) or FAILED (phase, reason)
+STATUS: COMPLETE, PARTIAL (parents left: N), PARTIAL (OOO held back) or FAILED (phase, reason)
 Date used (Auckland), and now.
 Members processed (of how many capacity members).
 For each member: name - incomplete tasks fetched - rows in Glean_Tasks.
@@ -235,5 +260,6 @@ Parent lookups: used from cache / fetched this run / budget.
 Rows written to each of the five tabs, and for each tab whether the read-back passed (first row, last row, count).
 Anyone you treated as "not in People".
 Name fallbacks used (People name = Asana name), or "none".
+Leave guard: the VAC, LEAVE and OOOBASE lines from phase 6, then "Glean_OOO written" or "OOO NOT WRITTEN: <reason>".
 Anything skipped or failed (rate limits, members whose tasks could not be read, vacation dates not available).
 Stamp: the time you wrote to Sync_Log (tasks_at), or "not stamped" and why.
